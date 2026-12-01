@@ -10,6 +10,16 @@ const BODY_FONT := "res://assets/fonts/Nunito-Variable.ttf"
 # The display face is the game's original one (0.126: the Exo 2 trial was unclear in combat).
 const HEAD_FONT := "res://assets/fonts/AlfaSlabOne-Regular.ttf"
 const SCRIPT_FONT := "res://assets/fonts/Yellowtail-Regular.ttf"
+## The text face everywhere (build 1.33): Nunito at weight 800, white with a black
+## border, the face the ability cards already used. It replaced the regular weight.
+const BODY_WEIGHT := 800
+const OUTLINE_COLOUR := Color(0.0, 0.0, 0.0, 0.92)
+const OUTLINE_SIZE := 3
+## Every control type that draws body text takes the outline.
+const OUTLINED_TYPES: Array[String] = ["Label", "Button", "PrimaryButton", "PriceButton",
+	"CheckBox", "CheckButton", "OptionButton", "MenuButton", "LinkButton", "LineEdit",
+	"RichTextLabel", "TooltipLabel", "ProgressBar", "PopupMenu", "ItemList", "TabBar",
+	"TabContainer"]
 
 
 static func build(p: Dictionary) -> Theme:
@@ -19,12 +29,15 @@ static func build(p: Dictionary) -> Theme:
 	var deep: Color = p.glass_deep
 	var text: Color = p.text
 
-	var body := _font(BODY_FONT, 0)
+	var body := _font(BODY_FONT, BODY_WEIGHT)
 	var head := _font(HEAD_FONT, 0)
 	var script := _font(SCRIPT_FONT, 0)
 	if body != null:
 		theme.default_font = body
 	theme.default_font_size = 22
+	for type_name in OUTLINED_TYPES:
+		theme.set_color("font_outline_color", type_name, OUTLINE_COLOUR)
+		theme.set_constant("outline_size", type_name, OUTLINE_SIZE)
 
 	# ----- buttons: an outlined tube; the live one (PrimaryButton) is filled -----
 	_button(theme, "Button", glass, tube, p, false)
@@ -69,6 +82,8 @@ static func build(p: Dictionary) -> Theme:
 	theme.set_font_size("font_size", "SubtitleLabel", 30)
 	if head != null:
 		theme.set_font("font", "SubtitleLabel", head)
+	# The display face keeps its own look (no black border).
+	theme.set_constant("outline_size", "SubtitleLabel", 0)
 
 	# ----- bars: a dark trough, a lit fill; hero and foe have their own colours -----
 	var trough := StyleBoxFlat.new()

@@ -19,7 +19,8 @@ const WINDOW_PAD := 12.0
 const RING_COLOR := Color(1.0, 0.86, 0.45, 0.95)
 const PAPER := Color(0.97, 0.94, 0.86)
 const INK := Color(0.16, 0.1, 0.1)
-const BUBBLE_WIDTH := 330.0
+## 330 until the bold, outlined body face (1.33); a little wider keeps the lines as short.
+const BUBBLE_WIDTH := 360.0
 const HAND_SIZE := 72.0
 const CHIP_SIZE := 58.0
 ## Bubble fades, 30% slower than the first cut (designer, 0.122).
@@ -61,6 +62,8 @@ class Bubble:
 		label.custom_minimum_size = Vector2(BUBBLE_WIDTH - 32.0, 0)
 		label.add_theme_font_size_override("font_size", 19)
 		label.add_theme_color_override("font_color", INK)
+		# Dark ink on paper: the theme's black border would only smudge it.
+		label.add_theme_constant_override("outline_size", 0)
 		panel.add_child(label)
 
 	## The bubble's box is the panel; the tail or dots are drawn outside it.

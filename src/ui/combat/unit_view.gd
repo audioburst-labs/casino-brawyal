@@ -134,9 +134,9 @@ class PassiveChip:
 			var extent := font.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 			var at := Vector2((size.x - extent.x) * 0.5, size.y - 3.0)
 			var lit := tint.lerp(Color.WHITE, 0.35 + 0.65 * pulse)
-			# A dark keyline so the digit reads over the art.
-			draw_string(font, at + Vector2(1, 1), body, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				font_size, Color(0, 0, 0, 0.8))
+			# The body face's black border so the digit reads over the art.
+			draw_string_outline(font, at, body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+				NeonTheme.OUTLINE_SIZE, NeonTheme.OUTLINE_COLOUR)
 			draw_string(font, at, body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, lit)
 			return
 		draw_rect(plate, Color(0.07, 0.06, 0.10, 0.94), true)
@@ -152,6 +152,8 @@ class PassiveChip:
 		var at := Vector2((size.x - extent.x) * 0.5,
 			(size.y + font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5)
 		var lit := tint.lerp(Color.WHITE, 0.35 + 0.65 * pulse)
+		draw_string_outline(font, at, body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+			NeonTheme.OUTLINE_SIZE, NeonTheme.OUTLINE_COLOUR)
 		draw_string(font, at, body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, lit)
 
 

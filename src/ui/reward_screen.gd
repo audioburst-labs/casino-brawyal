@@ -129,13 +129,13 @@ func _rule(colour: Color) -> Control:
 func _full_hand_note() -> Control:
 	var tile := RewardTiles.tile(GOLD)
 	tile.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	tile.offset_left = -330.0
+	tile.offset_left = -350.0
 	tile.offset_right = -60.0
 	tile.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	tile.grow_vertical = Control.GROW_DIRECTION_BOTH
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(230, 0)
+	column.custom_minimum_size = Vector2(250, 0)
 	tile.add_child(column)
 	var head := Label.new()
 	head.text = "Your hand is full (%d of %d)." % [RunState.EQUIP_CAP, RunState.EQUIP_CAP]

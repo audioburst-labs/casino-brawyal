@@ -78,7 +78,9 @@ func _draw() -> void:
 		draw_polyline(pts, Color(GOLD, 0.5), 11.0, true)
 		draw_polyline(pts, Color(1.0, 0.86, 0.45), 6.0, true)
 	var colour := Color.WHITE if (button_pressed or bright) else Color(0.82, 0.8, 0.94, 0.85)
-	draw_string(_font, Vector2(box.end.x + GAP, box.position.y + BOX * 0.5 + font_size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+	var at := Vector2(box.end.x + GAP, box.position.y + BOX * 0.5 + font_size * 0.36)
+	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, NeonTheme.OUTLINE_SIZE, NeonTheme.OUTLINE_COLOUR)
+	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
 
 
 static func _ease_back(x: float) -> float:
