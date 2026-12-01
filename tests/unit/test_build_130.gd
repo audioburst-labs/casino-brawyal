@@ -2,9 +2,8 @@ extends GutTest
 ## Build 1.30: the redesigned reward screen (tags and the full-hand note).
 
 
-func test_upgrade_tag_names_the_step() -> void:
-	assert_eq(RewardScreen.upgrade_tag(1), "UPGRADE  COPPER TO SILVER")
-	assert_eq(RewardScreen.upgrade_tag(2), "UPGRADE  SILVER TO GOLD")
+func test_the_upgrade_tag_says_only_upgrade() -> void:
+	assert_eq(RewardScreen.upgrade_tag(), "UPGRADE!")
 
 
 func test_full_hand_note_only_for_new_abilities_with_six_equipped() -> void:

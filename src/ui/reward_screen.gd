@@ -7,15 +7,14 @@ extends ScreenBase
 ## instead of adding a second copy.
 
 const CARD_SCALE := 1.6
-const TIER_NAMES: Array[String] = ["COPPER", "SILVER", "GOLD"]
 const GOLD := Color(1.0, 0.79, 0.35)
 const NEW_GREEN := Color(0.25, 0.88, 0.69)
 
 
-## The tag on an upgrade offer: "UPGRADE  COPPER TO SILVER".
-static func upgrade_tag(to_tier: int) -> String:
-	var to := clampi(to_tier, 1, TIER_NAMES.size() - 1)
-	return "UPGRADE  %s TO %s" % [TIER_NAMES[to - 1], TIER_NAMES[to]]
+## The tag on an upgrade offer: just "UPGRADE!" (designer: the new frame already says
+## which tier it is). The tag's colour still follows the tier.
+static func upgrade_tag() -> String:
+	return "UPGRADE!"
 
 
 ## The doc's Ability Choosing Screen: with six equipped, a NEW ability goes to the
@@ -175,7 +174,7 @@ func _build_ability_card(ability_id: StringName) -> Button:
 
 	if owned:
 		card.add_child(TierStyle.glow_ring(shown_tier))
-	card.add_child(_tag(upgrade_tag(shown_tier) if owned else "NEW", owned, shown_tier))
+	card.add_child(_tag(upgrade_tag() if owned else "NEW", owned, shown_tier))
 	return card
 
 
