@@ -38,8 +38,7 @@ var _sprite: TextureRect
 var _idle_texture: Texture2D
 var _breath: Control = null
 var _breath_phase := 0.0
-const BREATH_PX := 2.2
-const BREATH_PERIOD := 3.1
+var _breath_pin := float(OS.get_environment("CB_DEBUG_BREATH")) if OS.get_environment("CB_DEBUG_BREATH") != "" else -1.0
 var _poses: Dictionary = {}        # pose name -> Texture2D
 var _ghost_layer: Node = null      # CombatVfx, for motion smears
 var _fallback: ColorRect
@@ -288,6 +287,7 @@ func setup(combat_actor: CombatActor) -> void:
 	_breath = Control.new()
 	_breath.custom_minimum_size = _sprite.custom_minimum_size
 	_breath.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breath.pivot_offset = _soles_pivot()
 	_breath_phase = randf() * TAU
 	sprite_holder.add_child(_breath)
 	_breath.add_child(_sprite)
@@ -1244,8 +1244,26 @@ func play_block_gain(amount: int) -> void:
 func _process(delta: float) -> void:
 	if _breath == null or actor == null or not actor.is_alive():
 		return
-	_breath_phase = fposmod(_breath_phase + delta * TAU / BREATH_PERIOD, TAU)
-	_breath.position.y = sin(_breath_phase) * BREATH_PX
+	_breath_phase = fposmod(_breath_phase + delta * TAU / BreathRules.PERIOD, TAU)
+	if _breath_pin >= 0.0:
+		# CB_DEBUG_BREATH=0..1 freezes the breath for a screenshot.
+		_breath.scale = Vector2(1.0 - BreathRules.SQUEEZE * BreathRules.STRENGTH * _breath_pin,
+			1.0 + BreathRules.STRETCH * BreathRules.STRENGTH * _breath_pin)
+	else:
+		_breath.scale = BreathRules.scale_at(_breath_phase / TAU)
+
+
+## The point the breath scales about: the middle of the figure at its soles, so the
+## feet stay planted. The picture is drawn keeping its aspect inside the sprite
+## rect, so its drawn height is the smaller of the rect height and what the rect
+## width allows, centred vertically.
+func _soles_pivot() -> Vector2:
+	var width := sprite_height * SPRITE_WIDTH_RATIO
+	var drawn := sprite_height
+	if _idle_texture != null and _idle_texture.get_height() > 0:
+		drawn = minf(sprite_height, width * _idle_texture.get_height() / _idle_texture.get_width())
+	var top := (sprite_height - drawn) * 0.5
+	return Vector2(width * 0.5, top + BreathRules.soles_of(_idle_texture) * drawn)
 
 
 ## Stun (patch 0.113, designer's note: "stun should have a stun animation").
