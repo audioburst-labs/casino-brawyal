@@ -38,8 +38,7 @@ var _sprite: TextureRect
 var _idle_texture: Texture2D
 var _breath: Control = null
 var _breath_phase := 0.0
-const BREATH_PX := 2.2
-const BREATH_PERIOD := 3.1
+var _breath_pin := float(OS.get_environment("CB_DEBUG_BREATH")) if OS.get_environment("CB_DEBUG_BREATH") != "" else -1.0
 var _poses: Dictionary = {}        # pose name -> Texture2D
 var _ghost_layer: Node = null      # CombatVfx, for motion smears
 var _fallback: ColorRect
@@ -279,12 +278,11 @@ func setup(combat_actor: CombatActor) -> void:
 		var flash_material := ShaderMaterial.new()
 		flash_material.shader = load("res://assets/shaders/flash.gdshader")
 		_sprite.material = flash_material
-	# Idle breathing (0.119): the sprite hangs off a wrapper that bobs a couple
-	# of pixels on its own clock, so nobody stands like a cutout between
-	# animations. The wrapper, not the sprite, so the pose tweens (position,
-	# scale, rotation on `_sprite`) never fight it. The CenterContainer sizes
-	# the wrapper to the sprite and re-seats it only on a layout change, when
-	# the bob simply restarts from rest.
+		_set_breath_extent(flash_material)
+	# Idle breathing: since build 1.32 the chest-rise lives in the flash shader
+	# (`BreathRules`), driven from `_process`. The wrapper stays so the
+	# CenterContainer keeps sizing the sprite as it always did, and the pose
+	# tweens (position, scale, rotation on `_sprite`) never fight anything.
 	_breath = Control.new()
 	_breath.custom_minimum_size = _sprite.custom_minimum_size
 	_breath.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1244,8 +1242,30 @@ func play_block_gain(amount: int) -> void:
 func _process(delta: float) -> void:
 	if _breath == null or actor == null or not actor.is_alive():
 		return
-	_breath_phase = fposmod(_breath_phase + delta * TAU / BREATH_PERIOD, TAU)
-	_breath.position.y = sin(_breath_phase) * BREATH_PX
+	_breath_phase = fposmod(_breath_phase + delta * TAU / BreathRules.PERIOD, TAU)
+	if _sprite != null and _sprite.material is ShaderMaterial:
+		var value := BreathRules.curve(_breath_phase / TAU)
+		if _breath_pin >= 0.0:
+			value = _breath_pin   # CB_DEBUG_BREATH=0..1 freezes the breath for a screenshot
+		_sprite.material.set_shader_parameter("breath", value)
+
+
+## Tell the shader where this figure starts and ends in its texture, so the feet
+## stay planted and the head lifts the most.
+func _set_breath_extent(material: ShaderMaterial) -> void:
+	var extent := BreathRules.extent_of(_idle_texture)
+	material.set_shader_parameter("top_v", extent.x)
+	material.set_shader_parameter("bot_v", extent.y)
+	material.set_shader_parameter("rise_uv", BreathRules.rise_for(extent))
+	material.set_shader_parameter("widen", BreathRules.WIDEN * BreathRules.STRENGTH)
+	material.set_shader_parameter("pad_v", BreathRules.PAD)
+	# The picture is drawn keeping its aspect inside the sprite rect, so its drawn
+	# height is the smaller of the rect height and what the rect width allows.
+	var drawn := sprite_height
+	if _idle_texture != null and _idle_texture.get_height() > 0:
+		var aspect := float(_idle_texture.get_width()) / _idle_texture.get_height()
+		drawn = minf(sprite_height, sprite_height * SPRITE_WIDTH_RATIO / aspect)
+	material.set_shader_parameter("quad_h", drawn)
 
 
 ## Stun (patch 0.113, designer's note: "stun should have a stun animation").
