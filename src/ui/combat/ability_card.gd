@@ -380,9 +380,11 @@ func setup(state: AbilityState, index: int, sim: CombatSim = null) -> void:
 	_description.scroll_active = false
 	_description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_description.add_theme_font_size_override("normal_font_size", DESC_FONT_MAX)
+	_description.add_theme_font_size_override("italics_font_size", DESC_FONT_MAX)
 	_description.add_theme_color_override("default_color", Color(0.93, 0.97, 0.95))
 	_description.add_theme_font_override("normal_font", body_font())
 	_description.add_theme_font_override("bold_font", body_font())
+	_description.add_theme_font_override("italics_font", italic_font())
 	_description.add_theme_color_override("font_outline_color", Color(0.0, 0.07, 0.08, 0.85))
 	_description.add_theme_constant_override("outline_size", 3)
 	_description.custom_minimum_size = Vector2(text_width(), 0)
@@ -636,6 +638,13 @@ func _draw_ring(rect: Rect2, tint: Color, width: float) -> void:
 	draw_style_box(box, rect)
 
 
+## Re-reads the printed figures (a target changed, or a status landed on an enemy
+## and its Vulnerable now counts).
+func refresh_numbers() -> void:
+	if _state != null:
+		_refresh_description()
+
+
 func refresh(highlight_suit: StringName = &"") -> void:
 	set_glowing(wants_glow(_state.def, _sim))
 	_highlight_suit = highlight_suit
@@ -720,7 +729,7 @@ func _refresh_description() -> void:
 		# wrapped in a colour tag.
 		var previews := {}   # base figure -> modified figure
 		for base: int in damage_amounts(_state.def):
-			previews[base] = _sim.preview_damage(base, _state)
+			previews[base] = _sim.preview_damage(base, _state, not hits_many(_state.def))
 		for base: int in block_amounts(_state.def):
 			if not previews.has(base):
 				previews[base] = _sim.preview_block(base)
@@ -737,8 +746,10 @@ func _refresh_description() -> void:
 			text = _replace_number(text, base, "[color=%s]%d[/color]" % [tint, modified])
 	# Measured against what actually renders: a buffed figure can be a glyph
 	# wider than the plain one and overflow the fixed band (patch 0.20).
+	text = italicise_usable(text)
 	var size := fit_size(body_font(), _plain_text(text))   # words of the tinted text break the same way
 	_description.add_theme_font_size_override("normal_font_size", size)
+	_description.add_theme_font_size_override("italics_font_size", size)
 	# Option C (designer, 0.125): lines of near-equal length, never a short last
 	# line, and a dash stays with the words either side of it.
 	var lines := balanced_lines(body_font(), size, text.split(" ", false), text_width())
@@ -790,6 +801,7 @@ static func _plain_text(text: String) -> String:
 ## not fit even at the floor size is still readable in full on hover.
 func _fit_description_font(plain: String) -> void:
 	_description.add_theme_font_size_override("normal_font_size", fit_size(body_font(), plain))
+	_description.add_theme_font_size_override("italics_font_size", fit_size(body_font(), plain))
 
 
 ## The bold body face of the card text (patch 0.125: Nunito at weight 800, the
@@ -799,6 +811,51 @@ static func body_font() -> Font:
 	face.base_font = load(BODY_FONT)
 	face.variation_opentype = {2003265652: 800}   # wght
 	return face
+
+
+## The bold face slanted (build 1.34): Nunito has no italic file, so the glyphs are
+## sheared. The card's "Usable twice per turn." is set in it.
+static func italic_font() -> Font:
+	var face := FontVariation.new()
+	face.base_font = load(BODY_FONT)
+	face.variation_opentype = {2003265652: 800}   # wght, the same weight as body_font()
+	face.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.22, 1.0), Vector2.ZERO)
+	return face
+
+
+## Wraps the "Usable ... per turn." sentence of a description in italics, word by
+## word so the balanced line breaks can still split it.
+static func italicise_usable(text: String) -> String:
+	var out: Array[String] = []
+	var inside := false
+	for word in text.split(" ", false):
+		var plain := _plain_text(word)
+		if not inside and plain == "Usable":
+			inside = true
+		if inside:
+			out.append("[i]%s[/i]" % word)
+			if plain.ends_with("."):
+				inside = false
+		else:
+			out.append(word)
+	return " ".join(out)
+
+
+## True when any damage the ability deals goes to more than one enemy: a figure
+## then cannot carry one target's Vulnerable.
+static func hits_many(def: Defs.AbilityDef) -> bool:
+	return _any_target(def.effects, ["all_enemies", "random_enemy"]) \
+		or _any_target(def.bonus_effects, ["all_enemies", "random_enemy"])
+
+
+static func _any_target(effects: Array, targets: Array) -> bool:
+	for effect: Dictionary in effects:
+		if targets.has(str(effect.get("target", ""))):
+			return true
+		if _any_target(effect.get("effects", []), targets) \
+				or _any_target(effect.get("else_effects", []), targets):
+			return true
+	return false
 
 
 ## The width the description wraps in.
@@ -887,14 +944,14 @@ func _render_socket(slot: int, filled: StringName) -> void:
 		face.modulate = Color.WHITE
 		fallback.text = "" if chip != null else String(filled).left(1).to_upper()
 		socket.modulate = Color.WHITE
-		socket.tooltip_text = "%s chip socketed (click to return)" % filled
+		socket.tooltip_text = "%s Chip socketed (click to return)" % String(filled).capitalize()
 	else:
 		var ghost := SuitAssets.suit_texture(required)
 		face.texture = ghost
 		face.modulate = Color(1, 1, 1, 0.45)
 		fallback.text = "" if ghost != null else \
 			("?" if required == &"any" else String(required).left(1).to_upper())
-		socket.tooltip_text = "needs: any suit" if required == &"any" else "needs: %s" % required
+		socket.tooltip_text = "Needs: Any Suit" if required == &"any" else "Needs: %s" % String(required).capitalize()
 		var eligible := _highlight_suit != &"" and accepts_chip(slot, _highlight_suit)
 		if eligible:
 			socket.modulate = Color(1.25, 1.2, 0.75)

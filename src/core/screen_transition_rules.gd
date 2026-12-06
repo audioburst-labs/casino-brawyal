@@ -41,5 +41,14 @@ static func _name(path: String) -> String:
 const TRASH_SCREENS := ["shop_screen", "loadout_screen"]
 
 
+## Screens the player passes through on the way to Choose Your Hand. Build 1.34
+## (designer: "make sure none are actually trashed until the Choose Your Hand
+## screen"): leaving the shop for the loadout, or for the sticker screen that comes
+## before it, must not destroy the ability that overflowed.
+const KEEPS_TRASH := ["loadout_screen", "sticker_screen"]
+
+
 static func empties_trash(from_path: String, to_path: String) -> bool:
+	if KEEPS_TRASH.has(_name(to_path)):
+		return false
 	return TRASH_SCREENS.has(_name(from_path)) and _name(from_path) != _name(to_path)

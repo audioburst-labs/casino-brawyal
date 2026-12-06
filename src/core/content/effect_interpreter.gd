@@ -65,6 +65,11 @@ static func execute(effects: Array[Dictionary], sim: CombatSim,
 					source.apply_status(&"strength", strength)
 					sim.emit_event(&"status_applied",
 						{"actor": source.id, "status": &"strength", "stacks": strength})
+			"block_per_gained_chip":
+				# The Bucklers: Block for each chip of the suit that just arrived,
+				# whether it came from the spin or from an Earn.
+				var arrived: int = sim.last_gained.get(StringName(str(effect.get("suit", ""))), 0)
+				_grant_block_per_unit(int(effect.get("amount", 0)), arrived, sim, source)
 			"block_per_incoming_hit":
 				# Face Reader (sheet 1.26): every hit the enemies have announced for
 				# this turn, from every living enemy that is not stunned.
@@ -95,6 +100,7 @@ static func execute(effects: Array[Dictionary], sim: CombatSim,
 				# was paid with.
 				var count := int(effect.get("count", 1))
 				var wanted := StringName(str(effect.get("suit", "")))
+				var earned := {}
 				for i in count:
 					var suit := wanted
 					if suit == &"random":
@@ -108,9 +114,12 @@ static func execute(effects: Array[Dictionary], sim: CombatSim,
 							continue
 						suit = spent[mini(i, spent.size() - 1)]
 					sim.tray.add(suit, 1)
+					earned[suit] = int(earned.get(suit, 0)) + 1
 					# "earn" tells the presenter this chip came from an ability, so
 					# it flies from Ace rather than appearing in the drawer (0.117).
 					sim.emit_event(&"chips_generated", {"suit": suit, "count": 1, "source": "earn"})
+				# The Bucklers (a relic) read the suits that arrived (build 1.34).
+				sim.on_chips_gained(earned)
 				# Earn: "when you Earn..." passives fire once per op, not per
 				# chip, so Chip Tricks pays the same for one chip or three.
 				sim.on_chips_earned(count)

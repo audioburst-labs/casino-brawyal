@@ -26,44 +26,44 @@
     {
       "id": "spade_buckler",
       "name": "Spade Buckler",
-      "trigger": "spin_resolved",
+      "trigger": "chips_generated",
       "price_min": 116,
       "price_max": 124,
       "effects": [
-        {"op": "block_per_chip", "suit": "spade", "amount": 2}
+        {"op": "block_per_gained_chip", "suit": "spade", "amount": 2}
       ],
       "description": "When you get a Spade Chip, gain 2 Block."
     },
     {
       "id": "heart_buckler",
       "name": "Heart Buckler",
-      "trigger": "spin_resolved",
+      "trigger": "chips_generated",
       "price_min": 116,
       "price_max": 124,
       "effects": [
-        {"op": "block_per_chip", "suit": "heart", "amount": 2}
+        {"op": "block_per_gained_chip", "suit": "heart", "amount": 2}
       ],
       "description": "When you get a Heart Chip, gain 2 Block."
     },
     {
       "id": "club_buckler",
       "name": "Club Buckler",
-      "trigger": "spin_resolved",
+      "trigger": "chips_generated",
       "price_min": 116,
       "price_max": 124,
       "effects": [
-        {"op": "block_per_chip", "suit": "club", "amount": 2}
+        {"op": "block_per_gained_chip", "suit": "club", "amount": 2}
       ],
       "description": "When you get a Club Chip, gain 2 Block."
     },
     {
       "id": "diamond_buckler",
       "name": "Diamond Buckler",
-      "trigger": "spin_resolved",
+      "trigger": "chips_generated",
       "price_min": 116,
       "price_max": 124,
       "effects": [
-        {"op": "block_per_chip", "suit": "diamond", "amount": 2}
+        {"op": "block_per_gained_chip", "suit": "diamond", "amount": 2}
       ],
       "description": "When you get a Diamond Chip, gain 2 Block."
     },

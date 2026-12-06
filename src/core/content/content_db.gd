@@ -19,6 +19,7 @@ const KNOWN_OPS: Array[String] = [
 	"damage_bonus_pct",       # All In: "deal 30% more damage this turn"
 	"strength_per_weak",      # Slow Playing: "Strength 1 for each Weak on an enemy" (sheet 1.26)
 	"block_per_incoming_hit", # Face Reader: "2 Block per incoming hit this turn" (sheet 1.26)
+	"block_per_gained_chip",  # The Bucklers: Block per chip of a suit that just arrived (1.34)
 	# Sheet's Story tab (patch 0.116). Run level only: the story screen and
 	# the reward layer understand these, `EffectInterpreter` does not.
 	"grant_sticker",          # Cheap Tricks: a sticker of a named or random suit

@@ -36,6 +36,7 @@ class Bubble:
 	var anchor: Callable = Callable()          # -> Control the bubble belongs to
 	var side := "above"                        # which side of the anchor it sits
 	var distance := 34.0                           # distance from the anchor
+	var y_offset := 0.0                            # lifts or drops it, to stack talkers
 	var thinking := false
 	var label: Label
 	var panel: PanelContainer
@@ -151,14 +152,17 @@ func _ready() -> void:
 
 ## A bubble keyed by `key` (saying it again replaces the text). `anchor` is a
 ## Callable returning the Control it belongs to; `side` is where it sits.
+## `y_offset` moves the bubble up (negative) or down, so the opening lines can sit
+## one below the other (designer: not on top of each other).
 func say(key: String, text: String, thinking: bool, anchor: Callable,
-		side := "above", gap := 34.0) -> void:
+		side := "above", gap := 34.0, y_offset := 0.0) -> void:
 	hush(key, true)
 	var bubble := Bubble.new()
 	bubble.thinking = thinking
 	bubble.anchor = anchor
 	bubble.side = side
 	bubble.distance = gap
+	bubble.y_offset = y_offset
 	bubble.label = Label.new()
 	bubble.label.text = text
 	bubble.modulate.a = 0.0
@@ -328,6 +332,7 @@ func _process(delta: float) -> void:
 					at = Vector2(rect.position.x - gap - size.x, rect.get_center().y - size.y * 0.5)
 				_:
 					at = Vector2(rect.get_center().x - size.x * 0.5, rect.position.y - gap - size.y)
+			at.y += bubble.y_offset
 			at.x = clampf(at.x, 8.0, viewport.x - size.x - 8.0)
 			# Under the header bar, which is drawn on a layer above the screen.
 			at.y = clampf(at.y, 76.0, viewport.y - size.y - 8.0)

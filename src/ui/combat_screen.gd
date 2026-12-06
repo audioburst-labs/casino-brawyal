@@ -387,6 +387,7 @@ func _ready() -> void:
 			for name in forced_status.split(",", false):
 				for enemy in sim.enemies:
 					enemy.apply_status(StringName(name.strip_edges()), 2)
+			call_deferred("_refresh_card_numbers")
 		# CB_DEBUG_HERO_HP=N: start Ace on N hp, to reach a death quickly.
 		var hero_hp := OS.get_environment("CB_DEBUG_HERO_HP").to_int()
 		if hero_hp > 0:
@@ -957,10 +958,19 @@ func _refresh_all() -> void:
 	_end_turn.disabled = sim.phase != CombatSim.Phase.ASSIGNMENT
 
 
+## The cards re-read their printed figures (a target or a status changed).
+func _refresh_card_numbers() -> void:
+	for card in _ability_cards:
+		card.refresh_numbers()
+
+
 func _update_target_markers() -> void:
 	var target := sim.targeting.effective_target(sim.enemies)
 	for id: StringName in _enemy_views:
 		_enemy_views[id].set_targeted(target != null and id == target.id)
+	# The cards print what they would hit that target for (Vulnerable counts).
+	for card in _ability_cards:
+		card.refresh_numbers()
 
 
 ## The header's heart reads `Game.live_hp` during a fight (0.0.111): the run's
@@ -1283,6 +1293,7 @@ func _play_events(events: Array[CombatEvent]) -> void:
 				# (doc "Glow", patch 0.115).
 				for card in _ability_cards:
 					card.set_glowing(AbilityCard.wants_glow(card.ability_def(), sim))
+					card.refresh_numbers()
 				await get_tree().create_timer(0.18).timeout
 			&"healed":
 				var healed_view := _view_of(event.data.actor)

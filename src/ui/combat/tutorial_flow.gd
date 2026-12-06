@@ -24,6 +24,10 @@ extends Node
 
 enum Step { BANTER, MACHINE, SLING, NICE, QUICK, FINAL, PASS, FREE }
 
+## How far apart the three opening bubbles sit, top to bottom (a bubble is about
+## 80 px tall, so this leaves a small gap).
+const BANTER_STEP := 100.0
+
 const LINE_ACE_1 := "Move aside, Mr. Moneybags is gonna pay."
 const LINE_BOUNCER := "No way pal, get lost, or I'll make you leave."
 const LINE_ACE_2 := "Hard way it is. Let's play."
@@ -97,14 +101,14 @@ func play_opening(events: Array[CombatEvent]) -> void:
 	# Everything before the intents (the round banner, relic beats...).
 	await screen.tutorial_play(events.slice(0, intents_at))
 
-	# [2] The banter. Ace's first line stays up while the Bouncer answers.
+	# [2] The banter. The lines stack in reading order, one below the other (1.34),
+	# each still beside its speaker, and stay up together until the end.
 	step = Step.BANTER
-	director.say("ace", LINE_ACE_1, false, _hero, "right")
+	director.say("ace", LINE_ACE_1, false, _hero, "right", 34.0, -BANTER_STEP)
 	await _wait(BEAT)
-	director.say("bouncer", LINE_BOUNCER, false, _bouncer, "left")
+	director.say("bouncer", LINE_BOUNCER, false, _bouncer, "left", 34.0, 0.0)
 	await _wait(BEAT)
-	director.hush("ace")
-	director.say("ace2", LINE_ACE_2, false, _hero, "right")
+	director.say("ace2", LINE_ACE_2, false, _hero, "right", 34.0, BANTER_STEP)
 	await _wait(BEAT)
 	director.hush_all()
 	await _wait(0.35)

@@ -44,13 +44,17 @@ func test_suit_protection_grants_block_per_gem() -> void:
 	assert_eq(sim.hero.block, spades * 2)
 
 
+## A Buckler only fires when a chip of its suit arrived (1.34), so the event is
+## expected exactly when the spin paid a Spade.
 func test_relic_triggered_event_is_emitted() -> void:
 	var sim := _sim(["spade_buckler"])
 	sim.begin_round()
 	var triggered := sim.drain_events().filter(
 		func(e: CombatEvent) -> bool: return e.type == &"relic_triggered")
-	assert_eq(triggered.size(), 1)
-	assert_eq(triggered[0].data.relic, &"spade_buckler")
+	var spades: int = sim.last_payout.get(&"spade", 0)
+	assert_eq(triggered.size(), 1 if spades > 0 else 0)
+	if spades > 0:
+		assert_eq(triggered[0].data.relic, &"spade_buckler")
 
 
 # ---- the sheet's relic list, patch 0.125 --------------------------------------------

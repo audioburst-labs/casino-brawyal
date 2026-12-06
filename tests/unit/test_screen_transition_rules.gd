@@ -42,4 +42,7 @@ func test_leaving_the_shop_or_the_loadout_screen_empties_the_trash() -> void:
 	assert_true(ScreenTransitionRules.empties_trash(loadout, COMBAT))
 	assert_false(ScreenTransitionRules.empties_trash(REWARD, MAP), "a reward's funnelled ability can still be rescued")
 	assert_false(ScreenTransitionRules.empties_trash(shop, shop), "reloading the same screen is not leaving it")
+	# Build 1.34: nothing is destroyed on the way to Choose Your Hand.
+	assert_false(ScreenTransitionRules.empties_trash(shop, "res://scenes/screens/loadout_screen.tscn"))
+	assert_false(ScreenTransitionRules.empties_trash(shop, "res://scenes/screens/sticker_screen.tscn"))
 	assert_false(ScreenTransitionRules.empties_trash(MAP, shop))

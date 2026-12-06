@@ -16,6 +16,28 @@ func set_target(actor_id: StringName) -> void:
 	manual_target_id = actor_id
 
 
+## Who `effective_target` would pick right now, WITHOUT recording the choice. For
+## the card previews, which must not lock a target in just by being drawn.
+func peek(enemies: Array[CombatActor]) -> CombatActor:
+	var living := enemies.filter(func(e: CombatActor) -> bool: return e.is_alive())
+	if living.is_empty():
+		return null
+	var taunting := living.filter(func(e: CombatActor) -> bool: return e.has_status(&"taunt"))
+	if not taunting.is_empty():
+		for enemy: CombatActor in taunting:
+			if enemy.id == manual_target_id:
+				return enemy
+		return taunting[0]
+	for enemy: CombatActor in living:
+		if enemy.id == manual_target_id:
+			return enemy
+	var lowest: CombatActor = living[0]
+	for enemy: CombatActor in living:
+		if enemy.hp < lowest.hp:
+			lowest = enemy
+	return lowest
+
+
 func effective_target(enemies: Array[CombatActor]) -> CombatActor:
 	var living := enemies.filter(func(e: CombatActor) -> bool: return e.is_alive())
 	if living.is_empty():

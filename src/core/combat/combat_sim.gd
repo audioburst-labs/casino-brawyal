@@ -178,9 +178,17 @@ func active_ability_multiplier() -> float:
 
 ## What a damage op's base would deal right now (hero modifiers + emblems,
 ## before the target's defenses). Used for live numbers on ability cards.
-func preview_damage(base: int, ability: AbilityState) -> int:
+## `vs_target` also runs it through the Vulnerable of the enemy the card would hit
+## now (build 1.34, designer: "update vulnerable damage"), the same order the hit
+## itself uses; a card that hits several enemies passes false.
+func preview_damage(base: int, ability: AbilityState, vs_target := true) -> int:
 	var damage := StatusRules.attack_damage(base + hero.status_stacks(&"rage"), hero, _weak_pct)
-	return int(floor(damage * ability_multiplier(ability) + 0.5))
+	damage = int(floor(damage * ability_multiplier(ability) + 0.5))
+	if vs_target:
+		var target := targeting.peek(enemies)
+		if target != null:
+			damage = StatusRules.damage_taken(damage, target, _vuln_pct)
+	return damage
 
 
 ## What a block op's base would actually grant right now — Frail taxes it
@@ -198,6 +206,29 @@ func on_chips_earned(count: int) -> void:
 	if count <= 0:
 		return
 	_fire_triggered_passives("earn")
+
+
+## Chips arriving in the tray from anywhere (the spin, an Earn, a gift or a break),
+## by suit. The Bucklers read it: "When you get a Club Chip, gain 2 Block" (build
+## 1.34, designer: they should activate when you earn the same chip too).
+var last_gained: Dictionary = {}
+
+
+func on_chips_gained(gained: Dictionary) -> void:
+	if gained.is_empty():
+		return
+	last_gained = gained
+	_fire_relics(&"chips_generated")
+
+
+## A relic that reads the chips just gained only fires if it is about a suit that
+## arrived, so an Earned Spade does not flash the Club Buckler.
+func _gained_matches(relic: Defs.RelicDef) -> bool:
+	for effect: Dictionary in relic.effects:
+		if str(effect.get("op", "")) == "block_per_gained_chip" \
+				and int(last_gained.get(StringName(str(effect.get("suit", ""))), 0)) <= 0:
+			return false
+	return true
 
 
 ## Mark landing on an enemy fires the "when you Mark" passives (Sharp Edge).
@@ -292,6 +323,7 @@ func _grant_random_chip(source: StringName, from_actor: StringName = &"") -> voi
 	elif from_actor != &"":
 		data["actor"] = from_actor
 	emit_event(&"chips_generated", data)
+	on_chips_gained({suit: 1})
 
 
 ## Loan passive: "at the start of every 3 rounds, offer 1 of 2 loans".
@@ -650,6 +682,7 @@ func _spin_machine() -> void:
 	tray.add_payout(result.payout)
 	emit_event(&"spin_resolved", {"symbols": result.symbols, "payout": result.payout})
 	_fire_relics(&"spin_resolved")
+	on_chips_gained(result.payout)
 
 
 ## `enemies` is ordered from the centre of the field outward: index 0 is the
@@ -722,6 +755,8 @@ func _remove_actor(actor: CombatActor) -> void:
 func _fire_relics(trigger: StringName) -> void:
 	for relic: Defs.RelicDef in _relics:
 		if relic.trigger != trigger or relic.effects.is_empty():
+			continue
+		if trigger == &"chips_generated" and not _gained_matches(relic):
 			continue
 		emit_event(&"relic_triggered", {"relic": relic.id})
 		EffectInterpreter.execute(relic.effects, self, hero,
