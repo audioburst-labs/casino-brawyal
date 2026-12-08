@@ -1190,43 +1190,6 @@ func _play_events(events: Array[CombatEvent]) -> void:
 				Audio.play_sfx(&"summon")
 				Fx.shake(8.0)
 				await get_tree().create_timer(0.35).timeout
-			&"actor_removed":
-				_remove_enemy_view(event.data.actor)
-			&"encore":
-				Audio.play_sfx(&"encore")
-				var encore_view := _view_of(event.data.actor)
-				if encore_view != null:
-					Fx.spawn_number(encore_view.sprite_center(), "ENCORE!", Color(1.0, 0.85, 0.4))
-				await get_tree().create_timer(0.25).timeout
-			&"damage_negated":
-				Audio.play_sfx(&"miss")
-				Fx.spawn_number(_hero_view.sprite_center(), "MISS!", Color(0.7, 0.9, 1.0))
-				await get_tree().create_timer(0.2).timeout
-			&"mark_cashed":
-				Audio.play_sfx(&"cash_in")
-				var cashed_view := _view_of(event.data.actor)
-				if cashed_view != null:
-					Fx.spawn_number(cashed_view.sprite_center(), "CASH IN!", Color(0.5, 1.0, 0.8))
-				await get_tree().create_timer(0.15).timeout
-			&"damage_dealt":
-				# One hit, one number, one beat — instances stay in sync with
-				# their damage numbers (patch 0.1).
-				var target := _view_of(event.data.target)
-				var amount := int(event.data.amount)
-				if target != null:
-					if event.data.target == sim.hero.id:
-						_impact(target.sprite_center())  # enemy strike swipe
-					else:
-						_sparks(target.sprite_center(), Color(1.0, 0.85, 0.5), 8)
-					# Layered impact: flash+squash, shockwave, freeze, kick.
-					target.play_hit()
-					# Step the bar down by this hit alone (patch 0.17) — a
-					# full refresh() would already show every instance of a
-					# multi-hit attack landed, before the rest even animate.
-					# Block is spent first, and only what got through touches
-					# HP (patch 0.18: blocked hits used to drop the bar and
-					# then spring back, reading as a heal).
-					target.apply_damage_display(int(event.data.get("hp_lost", amount)),
 			&"enemies_combined":
 				# Act II: the Scared Employee and the Workstation pull together;
 				# both fade toward each other, then the Dedicated Employee arrives.
@@ -1283,6 +1246,43 @@ func _play_events(events: Array[CombatEvent]) -> void:
 					if hr_view != null:
 						Fx.spawn_number(hr_view.sprite_center(), "LAYOFFS!", Color(1.0, 0.45, 0.4))
 				await get_tree().create_timer(0.3).timeout
+			&"actor_removed":
+				_remove_enemy_view(event.data.actor)
+			&"encore":
+				Audio.play_sfx(&"encore")
+				var encore_view := _view_of(event.data.actor)
+				if encore_view != null:
+					Fx.spawn_number(encore_view.sprite_center(), "ENCORE!", Color(1.0, 0.85, 0.4))
+				await get_tree().create_timer(0.25).timeout
+			&"damage_negated":
+				Audio.play_sfx(&"miss")
+				Fx.spawn_number(_hero_view.sprite_center(), "MISS!", Color(0.7, 0.9, 1.0))
+				await get_tree().create_timer(0.2).timeout
+			&"mark_cashed":
+				Audio.play_sfx(&"cash_in")
+				var cashed_view := _view_of(event.data.actor)
+				if cashed_view != null:
+					Fx.spawn_number(cashed_view.sprite_center(), "CASH IN!", Color(0.5, 1.0, 0.8))
+				await get_tree().create_timer(0.15).timeout
+			&"damage_dealt":
+				# One hit, one number, one beat — instances stay in sync with
+				# their damage numbers (patch 0.1).
+				var target := _view_of(event.data.target)
+				var amount := int(event.data.amount)
+				if target != null:
+					if event.data.target == sim.hero.id:
+						_impact(target.sprite_center())  # enemy strike swipe
+					else:
+						_sparks(target.sprite_center(), Color(1.0, 0.85, 0.5), 8)
+					# Layered impact: flash+squash, shockwave, freeze, kick.
+					target.play_hit()
+					# Step the bar down by this hit alone (patch 0.17) — a
+					# full refresh() would already show every instance of a
+					# multi-hit attack landed, before the rest even animate.
+					# Block is spent first, and only what got through touches
+					# HP (patch 0.18: blocked hits used to drop the bar and
+					# then spring back, reading as a heal).
+					target.apply_damage_display(int(event.data.get("hp_lost", amount)),
 						int(event.data.get("blocked", 0)))
 					if event.data.target == sim.hero.id:
 						_publish_hero_hp()

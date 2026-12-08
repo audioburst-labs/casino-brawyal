@@ -44,6 +44,8 @@ var _socket_labels: Array[Label] = []
 var _description: RichTextLabel
 var _highlight_suit: StringName = &""
 var _keyword_panel: PanelContainer = null
+## Act II's HR Director lays a card off for a few rounds (build 1.35).
+var _laid_off_label: Label = null
 var _glowing := false
 var _glow_phase := 0.0
 var _body: ColorRect
@@ -54,8 +56,6 @@ class SocketButton:
 	extends Button
 	var card: AbilityCard
 	var slot := 0
-## Act II's HR Director lays a card off for a few rounds (build 1.35).
-var _laid_off_label: Label = null
 
 	## A socket is heard through `chip_assigned`, not as a button click.
 	func _init() -> void:
@@ -647,10 +647,35 @@ func refresh_numbers() -> void:
 		_refresh_description()
 
 
+## A laid-off card is shut with a stamp and the rounds left on it.
+func _show_laid_off(rounds: int) -> void:
+	if rounds <= 0:
+		if _laid_off_label != null:
+			_laid_off_label.visible = false
+		return
+	if _laid_off_label == null:
+		_laid_off_label = Label.new()
+		_laid_off_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_laid_off_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_laid_off_label.theme_type_variation = &"SubtitleLabel"
+		_laid_off_label.add_theme_font_size_override("font_size", 30)
+		_laid_off_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38))
+		_laid_off_label.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.02))
+		_laid_off_label.add_theme_constant_override("outline_size", 10)
+		_laid_off_label.rotation_degrees = -12.0
+		_laid_off_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_laid_off_label)
+	_laid_off_label.visible = true
+	_laid_off_label.text = "LAID OFF\n%d %s" % [rounds, "round" if rounds == 1 else "rounds"]
+	_laid_off_label.pivot_offset = size * 0.5
+	modulate = Color(0.55, 0.5, 0.55)
+
+
 func refresh(highlight_suit: StringName = &"") -> void:
 	set_glowing(wants_glow(_state.def, _sim))
 	_highlight_suit = highlight_suit
 	modulate = Color(0.6, 0.58, 0.55) if _state.exhausted() else Color.WHITE
+	_show_laid_off(_state.laid_off)
 	for slot in _sockets.size():
 		_render_socket(slot, _state.filled[slot])
 	_refresh_description()
@@ -820,35 +845,10 @@ static func body_font() -> Font:
 static func italic_font() -> Font:
 	var face := FontVariation.new()
 	face.base_font = load(BODY_FONT)
-## A laid-off card is shut with a stamp and the rounds left on it.
-func _show_laid_off(rounds: int) -> void:
-	if rounds <= 0:
-		if _laid_off_label != null:
-			_laid_off_label.visible = false
-		return
-	if _laid_off_label == null:
-		_laid_off_label = Label.new()
-		_laid_off_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_laid_off_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_laid_off_label.theme_type_variation = &"SubtitleLabel"
-		_laid_off_label.add_theme_font_size_override("font_size", 30)
-		_laid_off_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38))
-		_laid_off_label.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.02))
-		_laid_off_label.add_theme_constant_override("outline_size", 10)
-		_laid_off_label.rotation_degrees = -12.0
-		_laid_off_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_laid_off_label)
-	_laid_off_label.visible = true
-	_laid_off_label.text = "LAID OFF\n%d %s" % [rounds, "round" if rounds == 1 else "rounds"]
-	_laid_off_label.pivot_offset = size * 0.5
-	modulate = Color(0.55, 0.5, 0.55)
-
-
 	face.variation_opentype = {2003265652: 800}   # wght, the same weight as body_font()
 	face.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.22, 1.0), Vector2.ZERO)
 	return face
 
-	_show_laid_off(_state.laid_off)
 
 ## Wraps the "Usable ... per turn." sentence of a description in italics, word by
 ## word so the balanced line breaks can still split it.

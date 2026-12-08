@@ -93,13 +93,13 @@ class EncounterTab:
 			if v != encounter:
 				encounter = v
 				queue_redraw()
-
-	func _init() -> void:
 	var act := 1:
 		set(v):
 			if v != act:
 				act = v
 				queue_redraw()
+
+	func _init() -> void:
 		custom_minimum_size = TAB_SIZE
 		size = TAB_SIZE
 
