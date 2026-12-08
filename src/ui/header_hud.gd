@@ -154,7 +154,10 @@ static func attach(main_node: Node) -> HeaderHud:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Offsets too, not just anchors: `set_anchors_preset` alone keeps the
+	# offsets that cancel the anchors out, the header stays 0 x 0 and every
+	# width read off it is wrong (the bar vanished, the tab hung off the left).
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_bar = Bar.new()

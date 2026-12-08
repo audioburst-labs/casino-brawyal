@@ -11,7 +11,7 @@ const SHEET_KIT := {
 	"quick_maneuvers": [[5, 8], [7, 10], [9, 12]],
 	"double_down": [[9, 15], [13, 20], [15, 26]],
 	"heartsteal": [[8, 1], [8, 2], [8, 3]],
-	"color_up": [[], [], []],
+	"color_up": [[], [], [3]],
 	"pocket_rockets": [[7], [9], [11]],
 	"slow_playing": [[2, 1], [3, 1], [4, 1]],
 	"house_edge": [[], [2], []],

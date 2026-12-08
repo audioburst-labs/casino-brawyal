@@ -44,17 +44,18 @@ const ROOMS := [
 ]
 
 ## Flavour for the hover card, per stop and slot. Nothing depends on them.
+## The approved design's names (patch 1.32).
 const NAMES := [
-	["Reception"],
-	["Huddle Room", "Quiet Room"],
-	["Board Room", "Copy Room"],
-	["Records Office", "Server Closet"],
+	["Lobby"],
+	["Small Meeting Room", "Back Office"],
+	["Meeting Room 3A", "Meeting Room 3C"],
+	["HR Office", "Slot Testing Lab"],
 	["Conference Room"],
-	["Open Plan", "Focus Pod", "Legal"],
-	["War Room", "Design Studio"],
-	["Finance", "Mail Room"],
-	["Supply Room", "Break Room"],
-	["Corner Office"],
+	["Analyst Desks", "Interview Room", "Project Office"],
+	["War Room", "Print Room"],
+	["Monetization Office", "Storage Room"],
+	["Supply Closet", "Nap Room"],
+	["CEO Corner Office"],
 ]
 
 
@@ -105,6 +106,30 @@ static func ace_position(stop: int) -> Vector2:
 			x -= 95.0
 			break
 	return Vector2(x, HALL_Y)
+
+
+## The painted vertical hallway between stop s and stop s + 1 (index s - 1): the
+## splitting tree's corridors run along these (patch 1.32, the approved Act II
+## Floorplan Map design: "orthogonal paths through the vertical hallway"). The
+## last one is the hallway left of stop 9, which the design routes the CEO's
+## corridors through too.
+const HALLWAYS := [228.0, 405.0, 592.0, 770.0, 960.0, 1140.0, 1320.0, 1520.0, 1520.0]
+
+
+## A corridor from a room at `stop` to a room at `stop + 1`, as a polyline:
+## out of the first room level with its marker, along the hallway, and into the
+## next room level with its marker.
+static func corridor(stop: int, from_slot: int, to_slot: int) -> PackedVector2Array:
+	var start := token_position(stop, from_slot)
+	var end := token_position(stop + 1, to_slot)
+	var x := float(HALLWAYS[clampi(stop, 1, HALLWAYS.size()) - 1])
+	var points := PackedVector2Array([start])
+	if not is_equal_approx(start.x, x):
+		points.append(Vector2(x, start.y))
+	if not is_equal_approx(start.y, end.y):
+		points.append(Vector2(x, end.y))
+	points.append(end)
+	return points
 
 
 static func room_name(stop: int, slot: int) -> String:

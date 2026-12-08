@@ -41,6 +41,8 @@ var _streams: Dictionary = {}                      # path -> AudioStream | null
 var _variants: Dictionary = {}                     # id -> number of extra takes
 var _music_tween: Tween = null
 var _duck_tween: Tween = null
+## Ticks (ms) until which a jingle owns the speakers (`hush_for`).
+var _hush_until_ms := 0
 
 
 func _ready() -> void:
@@ -155,8 +157,38 @@ func play_music(id: StringName, crossfade := DEFAULT_CROSSFADE) -> void:
 	if stream != null:
 		incoming.stream = stream
 		incoming.volume_db = SILENT_DB
+		incoming.stream_paused = false
 		incoming.play()
-		_music_tween.tween_property(incoming, "volume_db", 0.0, crossfade)
+		# A jingle is still playing (`hush_for`): the new track starts silent
+		# and only fades in once the jingle is over, so the two never overlap.
+		var wait := maxf(0.0, (_hush_until_ms - Time.get_ticks_msec()) / 1000.0)
+		_music_tween.tween_property(incoming, "volume_db", 0.0, crossfade).set_delay(wait)
+	_hush_until_ms = 0
+
+
+## The music stops for a jingle (the end-of-fight win and loss tunes) and comes
+## straight back after it, fading in where it left off (designer, patch 1.32:
+## it used to play on under the tune). A screen change during the jingle starts
+## its new track silent and fades that in instead (`play_music`).
+func hush_for(id: StringName) -> void:
+	if not _live:
+		return
+	var stream := _stream_for(id, 0)
+	var length := stream.get_length() if stream != null else 0.0
+	if length <= 0.0:
+		return
+	_hush_until_ms = Time.get_ticks_msec() + int(length * 1000.0)
+	var deck := _music[_deck]
+	if not deck.playing:
+		return
+	_kill(_duck_tween)
+	_duck_tween = create_tween()
+	_duck_tween.set_ignore_time_scale(true)
+	_duck_tween.tween_property(deck, "volume_db", SILENT_DB, 0.15)
+	_duck_tween.tween_callback(func() -> void: deck.stream_paused = true)
+	_duck_tween.tween_interval(maxf(0.0, length - 0.15))
+	_duck_tween.tween_callback(func() -> void: deck.stream_paused = false)
+	_duck_tween.tween_property(deck, "volume_db", 0.0, 0.6)
 
 
 func stop_music(fade := 0.6) -> void:

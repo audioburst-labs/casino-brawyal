@@ -27,9 +27,15 @@ static func ability_choices(db: ContentDB, run: RunState,
 
 
 ## Shared by the reward screen and the shop so the two can never drift.
+## Ace's three starting abilities are offered ONLY as upgrades, and only while
+## they are still in his loadout: once trashed they never come back (designer,
+## patch 1.32; it reverses the 0.19 call that offered them like anything else).
 static func upgradeable_pool(db: ContentDB, run: RunState) -> Array[StringName]:
 	var pool: Array[StringName] = []
 	for id: StringName in db.all_ability_ids():
+		var def := db.get_ability(id)
+		if def != null and def.pool == "starter" and not run.equipped_ids.has(id):
+			continue
 		if run.can_upgrade(id):
 			pool.append(id)
 	return pool

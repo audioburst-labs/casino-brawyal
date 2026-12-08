@@ -20,7 +20,7 @@ func test_bot_plays_full_runs_to_completion() -> void:
 	for seed_value in RUNS:
 		var result := RunBot.play(_db, seed_value)
 		assert_true(result.finished, "run %d did not terminate" % seed_value)
-		assert_between(result.encounters, 1, 10)
+		assert_between(result.encounters, 1, 20)  # run-wide since Act II
 		if result.won:
 			wins += 1
 		else:

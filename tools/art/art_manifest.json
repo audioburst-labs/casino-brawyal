@@ -1389,6 +1389,94 @@
       "prompt": "A small square status-badge icon on a fully transparent background: a cracked stone golem fist shedding three loose casino chips, icy blue and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
     },
     {
+      "id": "passive_split",
+      "out": "assets/icons/passive_split.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: an office employee ID badge on a lanyard cracking cleanly in two halves with electric sparks between them, cold office blue and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_work_addiction",
+      "out": "assets/icons/passive_work_addiction.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a call-centre headset plugged by a coiled cable into a glowing computer monitor, the cable pulling tight like a leash, cold office blue and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_cursed_slot",
+      "out": "assets/icons/passive_cursed_slot.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a single slot-machine reel window showing one casino chip wrapped in sickly purple cursed flames with a tiny skull glint, purple and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_eager_to_please",
+      "out": "assets/icons/passive_eager_to_please.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a cracked gold 'employee of the month' star rosette with two small red arrows pointing upward out of it, cold office blue, red and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_red_tape",
+      "out": "assets/icons/passive_red_tape.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a thick stack of office forms tightly bound in criss-crossed red tape, a red rubber stamp mark on top, red, paper white and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_reliant",
+      "out": "assets/icons/passive_reliant.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a wobbly office swivel chair propped up by a single crutch, with a small red crack at its base, cold office blue, red and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_layoffs",
+      "out": "assets/icons/passive_layoffs.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a pink slip of paper stamped 'LAID OFF' sticking out of a brown cardboard desk box, pink, brown and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_scope_creep",
+      "out": "assets/icons/passive_scope_creep.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a tottering tower of yellow support tickets growing taller, a bold upward arrow beside it, yellow, cold office blue and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_microtransactions",
+      "out": "assets/icons/passive_microtransactions.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a gold coin being snatched by a fishing hook out of an open wallet, neon green and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_delegate",
+      "out": "assets/icons/passive_delegate.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a manager's hand pointing a pen down at a clipboard, with a red upward strength arrow rising behind it, cold office blue, red and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
+      "id": "passive_shareholder_value",
+      "out": "assets/icons/passive_shareholder_value.png",
+      "size": "1024x1024",
+      "transparent": true,
+      "quality": "medium",
+      "prompt": "A small square status-badge icon on a fully transparent background: a steel shield with a rising green stock-market chart line drawn across it, a gold dollar coin at its centre, steel, green and gold. Thick dark outline, clean flat shapes with a gold rim, readable at 32 pixels, centered, fills the frame. Nothing else."
+    },
+    {
       "id": "curtains_overlay",
       "out": "assets/backgrounds/curtains_overlay.png",
       "size": "1536x1024",

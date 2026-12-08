@@ -13,6 +13,10 @@ var cinematic_playing := false
 
 var _screen_root: Node = null
 var _curtain: CurtainTransition = null
+## Act II's elevator doors (patch 1.32), the same contract as the curtain.
+var _elevator: ElevatorTransition = null
+## Whichever of the two is running the current swap.
+var _transition: Control = null
 var _queued_nav: Dictionary = {}
 var _combat_gold := Vector2i.ZERO   # gold range of the lineup being fought
 
@@ -42,35 +46,50 @@ func register_curtain(curtain: CurtainTransition) -> void:
 	_curtain = curtain
 
 
+func register_elevator(elevator: ElevatorTransition) -> void:
+	_elevator = elevator
+
+
 func goto_screen(scene_path: String, args: Dictionary = {}) -> void:
 	assert(_screen_root != null, "Main scene must register its ScreenRoot before navigation.")
 	if run != null and ScreenTransitionRules.empties_trash(current_screen_path, scene_path):
 		run.process_trash()
-	if _curtain != null and _screen_root.get_child_count() > 0:
-		if _curtain.is_covering():
-			# Asked again while the cloth is still closing: the later destination wins.
-			_queued_nav = {"path": scene_path, "args": args}
-			return
-		if not _curtain.is_busy() and ScreenTransitionRules.wants_curtain(current_screen_path, scene_path):
+	if _transition != null and bool(_transition.call("is_covering")):
+		# Asked again while the cloth is still closing: the later destination wins.
+		_queued_nav = {"path": scene_path, "args": args}
+		return
+	var busy: bool = _transition != null and bool(_transition.call("is_busy"))
+	var mask := _transition_for_act()
+	if mask != null and not busy and _screen_root.get_child_count() > 0:
+		if ScreenTransitionRules.wants_curtain(current_screen_path, scene_path):
+			_transition = mask
 			_curtain_goto(scene_path, args)
 			return
 	_swap_screen(scene_path, args)
+
+
+## The curtain in the casino, the elevator doors in the office (Act II, 1.32).
+func _transition_for_act() -> Control:
+	if _elevator != null and run != null and run.act >= 2:
+		return _elevator
+	return _curtain
 
 
 ## Close, swap behind the cloth, open. The caller has already waited out any
 ## victory banner, so this starts the moment the player is meant to move on.
 func _curtain_goto(scene_path: String, args: Dictionary) -> void:
 	_queued_nav = {"path": scene_path, "args": args}
-	await _curtain.cover()
+	var mask := _transition
+	await mask.call("cover")
 	var nav := _queued_nav
 	_queued_nav = {}
 	_swap_screen(String(nav.path), nav.args)
 	# Let the new screen lay itself out (and any load hitch pass) while hidden,
 	# so the opening tween starts on a clean frame.
 	await get_tree().process_frame
-	_curtain.adopt_screen()
+	mask.call("adopt_screen")
 	await get_tree().create_timer(ScreenTransitionRules.HOLD_SEC, true, false, true).timeout
-	await _curtain.reveal()
+	await mask.call("reveal")
 
 
 func _swap_screen(scene_path: String, args: Dictionary) -> void:
@@ -309,10 +328,17 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array, stats := {
 	# A story choice can stake something on the next fight (the sheet's
 	# Guarded Treasure). It is paid here, on the win, and never by the story
 	# screen: "fight the guards, and if you win you also get a relic".
+	var relics_before := run.relic_ids.duplicate()
 	var owed := run.bonus_rewards.duplicate()
 	run.bonus_rewards.clear()
 	RunEffects.apply(owed, Db.content, run, rng.stream(&"rewards"))
 	RunEffects.apply(pending_rewards, Db.content, run, rng.stream(&"rewards"))
+	# Relics the win itself paid (a story's staked prize): the reward screen
+	# shows each one, or the player gets it without ever seeing it (1.32).
+	var won_relics: Array[StringName] = []
+	for id: StringName in run.relic_ids:
+		if not relics_before.has(id):
+			won_relics.append(id)
 	# Self-Assessment (After Hours): the fight after signing settles the KPI.
 	var kpi := AfterHours.settle(run, stats)
 	run.settle_relic_charges(stats.get("relic_charges", {}))
@@ -328,6 +354,7 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array, stats := {
 			# An act boss and the Floor Manager pay a relic like an Elite (1.35).
 			"elite": run.last_visited() in [&"elite", &"boss", &"mid_boss"],
 			"kpi": kpi,
+			"won_relics": won_relics,
 			"relic_label": {&"boss": "Boss relic", &"mid_boss": "Floor Manager's relic"}.get(run.last_visited(), "Elite bonus relic"),
 		})
 		if boss:

@@ -80,6 +80,9 @@ var _portrait: Texture2D
 var _act := 1
 ## Act II: the floor graph's slot names per stop, and the path being walked.
 var _path: Dictionary = {}
+## Act II: the floor graph's corridors (`links`) and the slot taken at each stop.
+var _links: Array = []
+var _taken: Array[int] = []
 
 
 ## `history` is the types already visited, `path` the run's authored path, and
@@ -93,6 +96,9 @@ func setup(history: Array[StringName], path: Dictionary, options: Array[Dictiona
 	_path = path
 	_stop = history.size() + 1
 	if _act >= 2:
+		_taken = taken_slots
+		var graph := Db.content.get_graph(StringName(str(path.get("graph", ""))))
+		_links = graph.get("links", [])
 		_build_office_rooms(history, path, options, taken_slots)
 	else:
 		_build_rooms(history, path, options)
@@ -304,7 +310,7 @@ func _set_hover(index: int) -> void:
 	var room := _rooms[index]
 	var type: StringName = room.type
 	var kind := _type_name(type)
-	var where := "%s, stop %d" % [_room_name(room), room.stop]
+	var where := ("%s, floor %d" if _act >= 2 else "%s, stop %d") % [_room_name(room), room.stop]
 	match room.state:
 		State.DONE:
 			_tip_title.text = "%s: %s" % [_room_name(room), kind]
@@ -344,9 +350,13 @@ func _paint() -> void:
 	var hall_y := _hall_y()
 	var lit: Color = palette.tube_hi
 
-	# The promenade: lit as far as Ace has walked, dotted beyond.
-	_overlay.draw_line(Vector2(FloorplanLayout.HALL_START_X, hall_y), Vector2(here_x, hall_y), lit, 9.0, true)
-	_dotted(Vector2(here_x, hall_y), Vector2(FloorplanLayout.HALL_END_X, hall_y), Color(0.6, 0.47, 0.75, 0.55), 5.0)
+	if _act >= 2:
+		# The office is a splitting tree (patch 1.32): every corridor is drawn.
+		_paint_corridors(palette)
+	else:
+		# The promenade: lit as far as Ace has walked, dotted beyond.
+		_overlay.draw_line(Vector2(FloorplanLayout.HALL_START_X, hall_y), Vector2(here_x, hall_y), lit, 9.0, true)
+		_dotted(Vector2(here_x, hall_y), Vector2(FloorplanLayout.HALL_END_X, hall_y), Color(0.6, 0.47, 0.75, 0.55), 5.0)
 
 	# Rooms: tint, border, the way in.
 	for index in _rooms.size():
@@ -354,9 +364,99 @@ func _paint() -> void:
 	for index in _rooms.size():
 		_paint_token(index, palette)
 
-	var ace := OfficeLayout.ace_position(_stop) if _act >= 2 else Vector2(here_x, hall_y)
+	var ace := _office_ace() if _act >= 2 else Vector2(here_x, hall_y)
 	_paint_ace(ace.x, ace.y)
+	if _act >= 2:
+		_paint_here_pill(ace + Vector2(0, -62))
 	_paint_legend(palette)
+
+
+## Where Ace stands in the office: in the hallway outside the room he took last,
+## where the corridors to the next doors leave from. At the first stop, by the
+## lobby.
+func _office_ace() -> Vector2:
+	var last := _stop - 1
+	if last < 1 or last > _taken.size() or _taken[last - 1] < 0:
+		return OfficeLayout.ace_position(_stop)
+	var token := OfficeLayout.token_position(last, _taken[last - 1])
+	return Vector2(float(OfficeLayout.HALLWAYS[last - 1]), token.y)
+
+
+func _paint_here_pill(at: Vector2) -> void:
+	var font := get_theme_font(&"font", &"SubtitleLabel")
+	var text := "YOU ARE HERE"
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22.0
+	var rect := Rect2(at - Vector2(width * 0.5, 13), Vector2(width, 26))
+	var box := StyleBoxFlat.new()
+	box.bg_color = NeonPalette.current().hero
+	box.set_corner_radius_all(13)
+	_overlay.draw_style_box(box, rect)
+	_overlay.draw_string(font, Vector2(rect.position.x, rect.position.y + 19), text,
+		HORIZONTAL_ALIGNMENT_CENTER, width, 14, Color(0.02, 0.05, 0.08))
+
+
+func _taken_at(stop: int) -> int:
+	return _taken[stop - 1] if stop >= 1 and stop - 1 < _taken.size() else -1
+
+
+func _room_index(stop: int, slot: int) -> int:
+	for i in _rooms.size():
+		if int(_rooms[i].stop) == stop and int(_rooms[i].slot) == slot:
+			return i
+	return -1
+
+
+## Every corridor of the floor graph, by what it means to Ace: walked (lit), the
+## ways to the doors open now (gold, marching), or still ahead (faint dots).
+## Corridors he can no longer take are drawn dim. Hovering a room lights its own.
+func _paint_corridors(palette: Dictionary) -> void:
+	var hovered: Dictionary = _rooms[_hover] if _hover >= 0 and _hover < _rooms.size() else {}
+	var later: Array = []
+	for stop in range(1, _links.size() + 1):
+		var row: Array = _links[stop - 1]
+		for from_slot in row.size():
+			for to in row[from_slot]:
+				var to_slot := int(to)
+				var points := OfficeLayout.corridor(stop, from_slot, to_slot)
+				var touches: bool = not hovered.is_empty() and (
+					(int(hovered.stop) == stop and int(hovered.slot) == from_slot)
+					or (int(hovered.stop) == stop + 1 and int(hovered.slot) == to_slot))
+				var walked := stop + 1 < _stop and _taken_at(stop) == from_slot and _taken_at(stop + 1) == to_slot
+				var next_room := _room_index(stop + 1, to_slot)
+				var next: bool = stop + 1 == _stop and (stop == 1 or _taken_at(stop) == from_slot) \
+					and next_room >= 0 and _rooms[next_room].state == State.HERE
+				var ahead := stop + 1 > _stop and (stop >= _stop or _taken_at(stop) == from_slot)
+				if walked:
+					_polyline(points, palette.tube_hi, 8.0, 0)
+				elif next:
+					later.append([points, touches])
+				elif ahead:
+					_polyline(points, Color(0.75, 0.85, 1.0, 0.75 if touches else 0.35), 5.0, 2)
+				elif touches:
+					_polyline(points, Color(0.75, 0.85, 1.0, 0.35), 4.0, 2)
+				else:
+					_polyline(points, Color(0.4, 0.45, 0.6, 0.14), 3.0, 2)
+	# The open ways go on top, so nothing crosses over them.
+	for entry: Array in later:
+		var bright: bool = entry[1]
+		_polyline(entry[0], Color(1.0, 0.9, 0.55) if bright else Color(1.0, 0.84, 0.42), 8.0 if bright else 7.0, 1)
+
+
+## A corridor's polyline: 0 solid, 1 marching dashes, 2 dots.
+func _polyline(points: PackedVector2Array, colour: Color, width: float, style: int) -> void:
+	var travelled := 0.0
+	for i in points.size() - 1:
+		var a := points[i]
+		var b := points[i + 1]
+		match style:
+			0:
+				_overlay.draw_line(a, b, colour, width, true)
+				_overlay.draw_circle(b, width * 0.5, colour)
+			1:
+				_dashed(a, b, colour, width, _phase * 28.0 - travelled)
+			_:
+				_dotted(a, b, colour, width)
+		travelled += a.distance_to(b)
 
 
 func _paint_room(index: int, palette: Dictionary) -> void:
@@ -380,11 +480,13 @@ func _paint_room(index: int, palette: Dictionary) -> void:
 			_overlay.draw_rect(rect, Color(colour.r, colour.g, colour.b, 0.26 if focused else 0.2))
 			var glow := 0.75 + 0.25 * sin(_phase * 3.4)
 			_overlay.draw_rect(rect, Color(1.0, 0.84, 0.42, glow), false, 6.0)
-			_dashed(door, hall, Color(1.0, 0.84, 0.42), 7.0, _phase * 28.0)
+			if _act < 2:
+				_dashed(door, hall, Color(1.0, 0.84, 0.42), 7.0, _phase * 28.0)
 		State.DONE:
 			_overlay.draw_rect(rect, Color(colour.r, colour.g, colour.b, 0.22))
 			_overlay.draw_rect(rect, palette.tube_hi, false, 4.0)
-			_overlay.draw_line(door, hall, palette.tube_hi, 9.0, true)
+			if _act < 2:
+				_overlay.draw_line(door, hall, palette.tube_hi, 9.0, true)
 		_:
 			_overlay.draw_rect(rect, Color(colour.r, colour.g, colour.b, 0.15))
 			_overlay.draw_rect(rect, Color(colour.r, colour.g, colour.b, 0.55), false, 3.0)

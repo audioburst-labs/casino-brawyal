@@ -271,8 +271,8 @@
           "per_turn": 2
         },
         {
-          "description": "Earn a Spade. Usable any number of times per turn.",
-          "per_turn": 0
+          "description": "Earn a Spade. Usable 3 times per turn.",
+          "per_turn": 3
         }
       ]
     },

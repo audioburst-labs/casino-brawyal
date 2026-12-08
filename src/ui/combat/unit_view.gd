@@ -33,6 +33,7 @@ var _mark_glow_outer: Control
 var _mark_particles: CPUParticles2D
 var _mark_tween: Tween
 var _intent_row: HBoxContainer
+var _quota_panel: QuotaPanel = null
 var _sprite_holder: CenterContainer
 var _sprite: TextureRect
 var _idle_texture: Texture2D
@@ -463,6 +464,10 @@ const PASSIVE_TINTS := {
 }
 
 
+static func passive_icon_path(kind: String) -> String:
+	return "res://assets/icons/passive_%s.png" % kind
+
+
 func _add_passive_chip() -> void:
 	if actor == null or actor.is_hero:
 		return
@@ -490,9 +495,8 @@ func _add_passive_chip() -> void:
 	chip.value = actor.passive_counter
 	# Badge art per passive (0.117). The Loan Shark shows the badge alone:
 	# "numbers in a square that serve no purpose for the player".
-	var art: String = {"bust": "res://assets/icons/passive_bust.png",
-		"break": "res://assets/icons/passive_break.png",
-		"loan": LOAN_ICON}.get(kind, "")
+	# Every passive has a badge (patch 1.32): passive_<type>.png by convention.
+	var art: String = LOAN_ICON if kind == "loan" else UnitView.passive_icon_path(kind)
 	if art != "" and ResourceLoader.exists(art):
 		chip.icon = load(art)
 	chip.show_value = kind != "loan" and not on_death and actor.passive_counter >= 0
@@ -792,6 +796,8 @@ func _refresh_mark() -> void:
 ## debuff/buff gets its status icon inline, ahead of its stack count.
 func show_intent(entry: Dictionary) -> void:
 	clear_intent()
+	if _quota_panel != null:
+		_quota_panel.hide_panel()
 	# A stunned unit will not act, so it announces nothing (0.121: "when the
 	# Dealer is stunned, remove the attack icon above its head").
 	if actor != null and actor.has_status(&"stun"):
@@ -894,6 +900,18 @@ func _add_intent_text(text: String, hint: String = "") -> void:
 	_intent_row.add_child(label)
 
 
+## The live Quota/Audit meter: what Ace has dealt and gained so far this turn,
+## as the presenter has shown it.
+func update_quota(dealt: int, blocked: int) -> void:
+	if _quota_panel != null and _quota_panel.visible:
+		_quota_panel.set_done(dealt if _quota_panel.kind == "quota" else blocked)
+
+
+func show_quota_result(met: bool, done: int) -> void:
+	if _quota_panel != null:
+		_quota_panel.show_result(met, done)
+
+
 func clear_intent() -> void:
 	for child in _intent_row.get_children():
 		child.queue_free()
@@ -917,18 +935,18 @@ func _show_act_two_intent(entry: Dictionary, intent: Dictionary) -> void:
 			icon.mouse_filter = Control.MOUSE_FILTER_PASS
 			_intent_row.add_child(icon)
 		_add_intent_text("Curse", hint)
+	# Quota and Audit get the mock's own panel over his head (patch 1.32), not
+	# an intent chunk: a symbol, the terms and a meter that fills as you play.
 	for kind: String in ["quota", "audit"]:
 		var terms: Dictionary = entry.get(kind, {})
 		if terms.is_empty():
 			continue
-		var what := "deal" if kind == "quota" else "gain"
-		var unit := "damage" if kind == "quota" else "Block"
-		_add_intent_chunk(&"attack" if kind == "quota" else &"block", "%d?" % int(terms.need))
-		var hint := "%s: %s at least %d %s this turn, or take %d damage." % [
-			kind.capitalize(), what, int(terms.need), unit, int(terms.penalty)]
-		var last := _intent_row.get_child(_intent_row.get_child_count() - 1) as Control
-		if last != null:
-			last.tooltip_text = hint
+		if _quota_panel == null:
+			_quota_panel = QuotaPanel.new()
+			_quota_panel.anchor = _mark_row
+			add_child(_quota_panel)
+		_quota_panel.show_terms(kind, int(terms.need), int(terms.penalty), int(terms.get("done", 0)))
+		break
 	if entry.get("combine", false):
 		_add_intent_text("Combine", "Combine: joins the Aggressive Workstation and becomes a Dedicated Employee again.")
 	elif intent.get("flee", false):
@@ -1372,6 +1390,8 @@ func play_telegraph() -> void:
 ## Death: a white blowout, then the sprite crumples at its feet and fades.
 func play_death() -> void:
 	_death_started = true
+	if _quota_panel != null:
+		_quota_panel.hide_panel()
 	if _sprite.material is ShaderMaterial:
 		_sprite.material.set_shader_parameter("flash", 1.0)
 		var flash_tween := create_tween()

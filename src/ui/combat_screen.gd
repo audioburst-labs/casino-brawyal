@@ -94,6 +94,10 @@ var _busy := false:
 var _tutorial: TutorialFlow = null
 var _busy_since := 0
 var _playing_event: StringName = &""
+## What Ace has dealt and gained this turn as SHOWN, for the Floor Manager's
+## Quota and Audit meters (patch 1.32). The sim's own tally is already final.
+var _round_dealt := 0
+var _round_block := 0
 ## Longer than any legitimate event sequence (a Flush against four enemies
 ## with the full flourish is about 12 s). Past this, the presenter is stuck.
 const BUSY_WATCHDOG_MS := 25_000
@@ -734,7 +738,12 @@ static func initial_slots(count: int) -> Array:
 ## everyone else. The newcomer takes the free slot nearest its summoner on the
 ## inward side; if there is none, it takes the summoner's slot and every unit
 ## from there outward shifts one further out. Returns the updated seats.
-static func seat_summon(order: Array[StringName], seats: Dictionary, new_id: StringName) -> Dictionary:
+## A unit with no summoner (an Act II split or combine, `summoned` false) takes
+## the free slot beside its INNER neighbour instead, which is where the unit it
+## replaces stood; patch 1.32 ("spawned by a Dedicated Employee are off to the
+## side": the outward rule sent them to the edge of the row).
+static func seat_summon(order: Array[StringName], seats: Dictionary, new_id: StringName,
+		summoned := true) -> Dictionary:
 	var out := seats.duplicate()
 	var index := order.find(new_id)
 	if index < 0:
@@ -750,7 +759,7 @@ static func seat_summon(order: Array[StringName], seats: Dictionary, new_id: Str
 			outer = int(out[order[i]])
 			break
 	if outer - inner > 1:
-		out[new_id] = outer - 1
+		out[new_id] = outer - 1 if summoned else inner + 1
 		return out
 	out[new_id] = outer
 	for i in range(index + 1, order.size()):
@@ -985,6 +994,12 @@ func _publish_hero_hp() -> void:
 		Game.live_hp = _hero_view.shown_hp()
 
 
+func _update_quota_meters() -> void:
+	for view: UnitView in _enemy_views.values():
+		if is_instance_valid(view):
+			view.update_quota(_round_dealt, _round_block)
+
+
 func _view_of(actor_id: StringName) -> UnitView:
 	if actor_id == sim.hero.id:
 		return _hero_view
@@ -1050,7 +1065,7 @@ func _card_of(ability_id: StringName) -> AbilityCard:
 	return null
 
 
-func _add_enemy_view(actor_id: StringName) -> void:
+func _add_enemy_view(actor_id: StringName, summoned := true) -> void:
 	for enemy in sim.enemies:
 		if enemy.id == actor_id and not _enemy_views.has(actor_id):
 			var view := UnitView.new()
@@ -1063,7 +1078,7 @@ func _add_enemy_view(actor_id: StringName) -> void:
 			var order: Array[StringName] = []
 			for e in sim.enemies:
 				order.append(e.id)
-			_enemy_slot_of = seat_summon(order, _enemy_slot_of, actor_id)
+			_enemy_slot_of = seat_summon(order, _enemy_slot_of, actor_id, summoned)
 			_rebuild_enemy_row()
 
 
@@ -1099,6 +1114,8 @@ func _play_events(events: Array[CombatEvent]) -> void:
 		_playing_event = event.type
 		match event.type:
 			&"round_started":
+				_round_dealt = 0
+				_round_block = 0
 				_round_label.text = "Round %d" % event.data.round
 			&"intents_shown":
 				for entry: Dictionary in event.data.intents:
@@ -1186,7 +1203,7 @@ func _play_events(events: Array[CombatEvent]) -> void:
 					passive_card.flash_fire()
 				await get_tree().create_timer(0.2).timeout
 			&"enemy_summoned":
-				_add_enemy_view(event.data.actor)
+				_add_enemy_view(event.data.actor, StringName(event.data.get("summoner", "")) != &"")
 				Audio.play_sfx(&"summon")
 				Fx.shake(8.0)
 				await get_tree().create_timer(0.35).timeout
@@ -1222,13 +1239,11 @@ func _play_events(events: Array[CombatEvent]) -> void:
 				Audio.play_sfx(&"summon")
 				await get_tree().create_timer(0.35).timeout
 			&"quota_checked":
+				# The panel over his head turns green or red (patch 1.32, the mock).
 				var boss_view := _view_of(event.data.actor)
 				if boss_view != null:
-					var label := "%s MET" % String(event.data.kind).to_upper() if event.data.met \
-						else "%s MISSED %d/%d" % [String(event.data.kind).to_upper(), int(event.data.done), int(event.data.need)]
-					Fx.spawn_number(boss_view.sprite_center(), label,
-						Color(0.5, 1.0, 0.7) if event.data.met else Color(1.0, 0.45, 0.4))
-				await get_tree().create_timer(0.4).timeout
+					boss_view.show_quota_result(bool(event.data.met), int(event.data.done))
+				await get_tree().create_timer(0.6).timeout
 			&"enemy_phase":
 				var phase_view := _view_of(event.data.actor)
 				if phase_view != null:
@@ -1268,6 +1283,9 @@ func _play_events(events: Array[CombatEvent]) -> void:
 				# One hit, one number, one beat — instances stay in sync with
 				# their damage numbers (patch 0.1).
 				var target := _view_of(event.data.target)
+				if event.data.get("source") == sim.hero.id and event.data.target != sim.hero.id:
+					_round_dealt += int(event.data.amount)
+					_update_quota_meters()
 				var amount := int(event.data.amount)
 				if target != null:
 					if event.data.target == sim.hero.id:
@@ -1312,6 +1330,9 @@ func _play_events(events: Array[CombatEvent]) -> void:
 					_backdrop.react(amount)
 				await get_tree().create_timer(0.36).timeout
 			&"block_gained":
+				if event.data.actor == sim.hero.id:
+					_round_block += int(event.data.amount)
+					_update_quota_meters()
 				var actor_view := _view_of(event.data.actor)
 				if actor_view != null:
 					# Block only. An ability that both hits and blocks would otherwise
@@ -1434,7 +1455,7 @@ func _play_events(events: Array[CombatEvent]) -> void:
 			&"combat_won":
 				_close_summary("won")
 				_show_banner("VICTORY!")
-				Audio.duck()
+				Audio.hush_for(&"sting_victory")
 				Audio.play_sfx(&"sting_victory")
 				if run_mode:
 					await get_tree().create_timer(1.3).timeout
@@ -1442,7 +1463,7 @@ func _play_events(events: Array[CombatEvent]) -> void:
 			&"combat_lost":
 				_close_summary("lost")
 				_show_banner("DEFEAT")
-				Audio.duck()
+				Audio.hush_for(&"sting_defeat")
 				Audio.play_sfx(&"sting_defeat")
 				if run_mode:
 					await get_tree().create_timer(1.6).timeout

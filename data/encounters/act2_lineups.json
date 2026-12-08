@@ -19,7 +19,7 @@
     {"id": "elite_hr_director", "act": 2, "stage": 0, "elite": true, "enemies": ["hr_director"], "gold_min": 135, "gold_max": 165},
     {"id": "elite_project_manager", "act": 2, "stage": 0, "elite": true, "enemies": ["project_manager"], "gold_min": 135, "gold_max": 165},
     {"id": "elite_head_of_monetization", "act": 2, "stage": 0, "elite": true, "enemies": ["head_of_monetization"], "gold_min": 135, "gold_max": 165},
-    {"id": "performance_review", "act": 2, "stage": 0, "mid_boss": true, "enemies": ["floor_manager", "temp", "temp"], "gold_min": 135, "gold_max": 165},
+    {"id": "performance_review", "act": 2, "stage": 0, "mid_boss": true, "enemies": ["temp", "temp", "floor_manager"], "gold_min": 135, "gold_max": 165},
     {"id": "hostile_takeover", "act": 2, "stage": 6, "enemies": ["the_ceo"], "gold_min": 180, "gold_max": 220}
   ]
 }

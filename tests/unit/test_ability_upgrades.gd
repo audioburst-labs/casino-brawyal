@@ -51,7 +51,7 @@ func test_a_tier_can_override_a_limit_not_just_a_number() -> void:
 	# Color Up's upgrades change how often it is usable, not what it does.
 	assert_eq(_db.get_ability(&"color_up", 0).per_turn, 1)
 	assert_eq(_db.get_ability(&"color_up", 1).per_turn, 2)
-	assert_eq(_db.get_ability(&"color_up", 2).per_turn, 0, "0 = unlimited")
+	assert_eq(_db.get_ability(&"color_up", 2).per_turn, 3, "gold: 3 per turn (1.32)")
 
 
 func test_tier_definitions_are_separate_objects() -> void:

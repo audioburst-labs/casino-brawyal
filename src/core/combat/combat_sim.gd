@@ -766,7 +766,7 @@ func _spawn_enemy(def_id: StringName, announce := true,
 	if announce:
 		emit_event(&"enemy_summoned",
 			{"actor": enemy.id, "def_id": def.id, "name": def.name, "hp": hp,
-			"slot": enemies.find(enemy)})
+			"slot": enemies.find(enemy), "summoner": summoner.id if summoner != null else &""})
 
 
 ## Doc "Unit Positioning": a summon takes the nearest empty slot between its

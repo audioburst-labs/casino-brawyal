@@ -260,7 +260,7 @@ func test_house_edge_marks_more_as_it_upgrades() -> void:
 func test_color_up_loses_its_limit_as_it_upgrades() -> void:
 	assert_eq(_db.get_ability(&"color_up", 0).per_turn, 1)
 	assert_eq(_db.get_ability(&"color_up", 1).per_turn, 2)
-	assert_eq(_db.get_ability(&"color_up", 2).per_turn, 0, "0 = unlimited")
+	assert_eq(_db.get_ability(&"color_up", 2).per_turn, 3, "gold: 3 per turn (1.32)")
 
 
 func test_all_in_scales_its_percentage() -> void:

@@ -73,6 +73,11 @@ func _idle_curtains() -> TextureRect:
 	curtains.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	curtains.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	curtains.add_to_group(CurtainTransition.GROUP)   # the transition stands in for it
+	# The office has no stage (patch 1.32): Act II's screens keep the node, so
+	# the curtain contract holds, but hang no drapes. The elevator doors are
+	# the office's transition.
+	if Game.run != null and Game.run.act >= 2:
+		curtains.modulate.a = 0.0
 	if ResourceLoader.exists(LivingBackdrop.CURTAINS):
 		curtains.texture = load(LivingBackdrop.CURTAINS)
 	if ResourceLoader.exists(LivingBackdrop.CLOTH_SHADER):

@@ -66,7 +66,7 @@ func test_a_card_figure_counts_the_targets_vulnerable() -> void:
 	sim.set_target(sim.enemies[0].id)
 	var plain := sim.preview_damage(6, sim.abilities[0])
 	sim.enemies[0].apply_status(&"vulnerable", 2)
-	assert_eq(sim.preview_damage(6, sim.abilities[0]), 9, "6 becomes 9 at +50%")
+	assert_eq(sim.preview_damage(6, sim.abilities[0]), 8, "6 becomes 8 at +25% (7.5, half-up)")
 	assert_eq(plain, 6)
 	assert_eq(sim.preview_damage(6, sim.abilities[0], false), 6, "an all-enemies card passes false")
 

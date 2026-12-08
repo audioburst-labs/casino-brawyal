@@ -4,7 +4,7 @@ extends RefCounted
 ## only a handful of statuses alter the damage formula, and the ordering
 ## below is the contract the whole game balances against.
 ##
-## Order per hit: base + Strength -> Weak (-25%) -> Vulnerable on target (+50%)
+## Order per hit: base + Strength -> Weak (-25%) -> Vulnerable on target (+25%)
 ##                -> Block -> HP.
 ## Rounding is half-up (patch 0.1): 4.5 -> 5, 4.4 -> 4. Weak never drops a hit
 ## below 1. The High Stakes relic raises both modifiers to 50% via
@@ -22,10 +22,9 @@ const DURATION_DEBUFFS: Array[StringName] = [&"weak", &"vulnerable", &"stun", &"
 const DURATION_STATUSES: Array[StringName] = [&"weak", &"vulnerable", &"taunt", &"stun", &"frail"]
 
 const WEAK_PCT := 0.25
-## 50%, not the 25% shipped through 0.113 — every version of the sheet has read
-## "Vulnurable X: Enemies take 50% more damage for the next X turns", and the
-## divergence went unnoticed for eleven patches (doc wins, patch 0.114).
-const VULNERABLE_PCT := 0.50
+## 25% (designer, patch 1.32). It was 50% from 0.114 to 1.31, when the sheet
+## read 50%; the designer has now ruled 25% everywhere, relics included.
+const VULNERABLE_PCT := 0.25
 ## Frail (sheet v0.120, the Server's Spilled Drink): "Gain 25% less Block from
 ## abilities." Applied to every Block an ability op grants, half-up.
 const FRAIL_PCT := 0.25

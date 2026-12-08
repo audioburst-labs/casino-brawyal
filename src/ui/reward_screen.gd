@@ -59,6 +59,10 @@ func setup(args: Dictionary) -> void:
 	tiles.add_theme_constant_override("separation", 28)
 	content.add_child(tiles)
 	tiles.add_child(RewardTiles.coin_tile(coins))
+	# Already in the run (paid by `Game.combat_finished`), shown here so a
+	# story's staked relic is not a silent gift (1.32).
+	for won: StringName in args.get("won_relics", []):
+		tiles.add_child(RewardTiles.relic_tile(won, "Story prize"))
 
 	if args.get("elite", false):
 		var relic := Rewards.random_unowned_relic(Db.content, Game.run, reward_rng)

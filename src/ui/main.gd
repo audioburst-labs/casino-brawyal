@@ -97,6 +97,10 @@ func _attach_curtain() -> void:
 	var curtain := CurtainTransition.new()
 	layer.add_child(curtain)
 	Game.register_curtain(curtain)
+	# Act II's elevator doors share the curtain's layer (patch 1.32).
+	var elevator := ElevatorTransition.new()
+	layer.add_child(elevator)
+	Game.register_elevator(elevator)
 	# CB_DEBUG_CURTAIN=1: bounce between two screens so the act can be filmed.
 	if OS.get_environment("CB_DEBUG_CURTAIN") != "":
 		_debug_curtain_loop()
@@ -112,7 +116,10 @@ func _attach_curtain() -> void:
 			await get_tree().create_timer(3.0).timeout
 		await get_tree().create_timer(1.0).timeout
 		if pose.to_float() >= 0.0:
-			curtain.debug_pose(pose.to_float())
+			if Game.run != null and Game.run.act >= 2:
+				elevator.debug_pose(pose.to_float())
+			else:
+				curtain.debug_pose(pose.to_float())
 
 
 func _debug_curtain_loop() -> void:
