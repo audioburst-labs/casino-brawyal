@@ -1,0 +1,48 @@
+{
+  "type": "relics",
+  "items": [
+    {
+      "id": "energy_drink",
+      "name": "Energy Drink",
+      "trigger": "round_started",
+      "pool": false,
+      "charges": 5,
+      "price_min": 78,
+      "price_max": 82,
+      "effects": [
+        {"op": "add_chips", "suit": "random", "count": 1}
+      ],
+      "description": "For 5 combat rounds, earn a random chip. Afterwards, remove this."
+    },
+    {
+      "id": "longer_breaks",
+      "name": "Longer Breaks",
+      "trigger": "combat_started",
+      "pool": false,
+      "effects": [
+        {"op": "gain_block", "amount": 6}
+      ],
+      "description": "For the rest of this act, start each combat with 6 Block."
+    },
+    {
+      "id": "better_coffee",
+      "name": "Better Coffee",
+      "trigger": "combat_started",
+      "pool": false,
+      "effects": [
+        {"op": "apply_status", "status": "strength", "stacks": 1, "target": "self"}
+      ],
+      "description": "For the rest of this act, start each combat with Strength 1."
+    },
+    {
+      "id": "performance_bonuses",
+      "name": "Performance Bonuses",
+      "trigger": "combat_won",
+      "pool": false,
+      "effects": [
+        {"op": "gain_coins", "amount": 10}
+      ],
+      "description": "For the rest of this act, gain 10 extra Coins after each combat."
+    }
+  ]
+}

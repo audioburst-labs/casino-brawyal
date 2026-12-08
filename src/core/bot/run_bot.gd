@@ -19,6 +19,7 @@ static func play(db: ContentDB, seed_value: int) -> Dictionary:
 	# Both acts (build 1.35): the Act I boss heals Ace and opens Act II, and only
 	# the last act's boss wins the run.
 	while run.stop() <= RunState.ACT_LENGTH:
+		RunEffects.pay_deferred(db, run, rng.stream(&"rewards"))
 		var options := MapGenerator.next_options(db, run, rng.stream(&"map"))
 		var option: Dictionary = options[choice_rng.randi_range(0, options.size() - 1)]
 		run.record_visit(option.type, int(option.get("slot", -1)))
@@ -72,6 +73,7 @@ static func _play_combat(db: ContentDB, run: RunState, rng: GameRng,
 	var sim := CombatSim.new(db, config)
 	var won := GreedyBot.play_combat(sim)
 	run.next_combat.clear()
+	run.settle_relic_charges(sim.relic_charges)
 	# A loan's coins landed during the fight, won or lost (0.117); the
 	# presenter applies them as they happen, the bot applies them here.
 	RunEffects.apply(sim.run_ops, db, run, rng.stream(&"rewards"))
@@ -116,10 +118,24 @@ static func _equip_best(db: ContentDB, run: RunState) -> void:
 
 static func _play_story(db: ContentDB, run: RunState, rng: GameRng,
 		choice_rng: RandomNumberGenerator) -> void:
-	var ids := db.all_story_event_ids(run.act)
+	var stop := run.current_stop()
+	var ids := db.all_story_event_ids(run.act).filter(func(id: StringName) -> bool:
+		var limit := db.get_story_event(id).max_stop
+		return limit <= 0 or stop <= limit)
 	var event := db.get_story_event(ids[choice_rng.randi_range(0, ids.size() - 1)])
-	var choice: Dictionary = event.choices[choice_rng.randi_range(0, event.choices.size() - 1)]
-	RunEffects.apply(choice.get("effects", []), db, run, rng.stream(&"rewards"))
+	var open: Array[Dictionary] = []
+	for choice: Dictionary in event.choices:
+		if RunEffects.choice_available(choice, run):
+			open.append(choice)
+	var chosen: Dictionary = open[choice_rng.randi_range(0, open.size() - 1)]
+	var effects: Array = chosen.get("effects", [])
+	RunEffects.apply(effects, db, run, rng.stream(&"rewards"))
+	# A pick: the bot takes one of what is offered at random, as a player might.
+	var pick := RunEffects.pick_effect(effects)
+	if not pick.is_empty():
+		var options := RunEffects.pick_options(pick, db, run, rng.stream(&"rewards"))
+		if not options.is_empty():
+			RunEffects.apply_pick(pick, options[choice_rng.randi_range(0, options.size() - 1)], db, run)
 
 
 static func _play_shop(db: ContentDB, run: RunState, rng: GameRng,

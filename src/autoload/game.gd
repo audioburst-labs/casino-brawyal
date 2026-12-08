@@ -135,6 +135,8 @@ func show_map() -> void:
 		_cached_for_encounter = -1
 		apply_act_look()
 		Telemetry.record(&"act_started", {"act": run.act, "encounter": run.encounter_number()})
+	# Stock Options: whatever was owed by this stop is paid on the way in.
+	RunEffects.pay_deferred(Db.content, run, rng.stream(&"rewards"))
 	RunSave.save_run(run)
 	goto_screen("res://scenes/screens/map_screen.tscn")
 
@@ -313,6 +315,7 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array, stats := {
 	RunEffects.apply(pending_rewards, Db.content, run, rng.stream(&"rewards"))
 	# Self-Assessment (After Hours): the fight after signing settles the KPI.
 	var kpi := AfterHours.settle(run, stats)
+	run.settle_relic_charges(stats.get("relic_charges", {}))
 	var boss := run.last_visited() == &"boss"
 	if boss and run.is_last_act():
 		Telemetry.run_ended(_run_report("victory"))

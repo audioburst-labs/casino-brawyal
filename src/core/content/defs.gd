@@ -91,6 +91,8 @@ class RelicDef:
 	var price_max: int = 30
 	var description: String
 	var rarity: String = "common"
+	var pool := true                          # false: never dropped or sold (story relics, 1.35)
+	var charges := 0                          # uses before it is removed, 0 = forever (Energy Drink)
 
 
 class StoryEventDef:

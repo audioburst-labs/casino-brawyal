@@ -37,3 +37,25 @@ func add_reel() -> bool:
 
 func apply_sticker(reel_index: int, slot_index: int, suit: StringName) -> void:
 	reels[reel_index].set_symbol(slot_index, suit)
+
+
+## Every (reel, slot) a sticker has changed from the reel's own symbol.
+func stickered_slots() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for reel_index in reels.size():
+		var symbols := reels[reel_index].symbols
+		for slot_index in mini(symbols.size(), Reel.DEFAULT_SYMBOLS.size()):
+			if symbols[slot_index] != Reel.DEFAULT_SYMBOLS[slot_index]:
+				out.append(Vector2i(reel_index, slot_index))
+	return out
+
+
+## The Shredder: one sticker comes off and its slot goes back to the reel's own
+## symbol. False when the machine wears none.
+func remove_random_sticker(rng: RandomNumberGenerator) -> bool:
+	var stickered := stickered_slots()
+	if stickered.is_empty():
+		return false
+	var pick := stickered[rng.randi_range(0, stickered.size() - 1)]
+	reels[pick.x].set_symbol(pick.y, Reel.DEFAULT_SYMBOLS[pick.y])
+	return true

@@ -35,6 +35,8 @@ var gacha_pity := 0
 var kpi: Dictionary = {}
 ## Each finished act's path, in order (the current one is `path_id`).
 var past_paths: Array[StringName] = []
+var relic_charges: Dictionary = {}          # relic id -> uses left (the Energy Drink)
+var room_override: Dictionary = {}          # {"stop", "type"}: the Elevator rewrites a stop
 
 var hero_id: StringName = &"ace"
 var hp := 70
@@ -134,6 +136,7 @@ func advance_act() -> void:
 	act_relics.clear()
 	deferred.clear()
 	shop_offers = 0
+	room_override = {}
 
 
 func record_visit(encounter_type: StringName, slot: int = -1) -> void:
@@ -141,6 +144,9 @@ func record_visit(encounter_type: StringName, slot: int = -1) -> void:
 	while rooms.size() < history.size() - 1:
 		rooms.append(-1)
 	rooms.append(slot)
+	# The Elevator's rewrite is spent by the stop it rewrote.
+	if not room_override.is_empty() and current_stop() >= int(room_override.get("stop", 0)):
+		room_override = {}
 
 
 func count_visited(encounter_type: StringName) -> int:
@@ -249,6 +255,14 @@ func process_trash() -> void:
 	needs_loadout = false
 
 
+## The Shredder: an ability destroyed outright, wherever it sat.
+func destroy_ability(id: StringName) -> void:
+	equipped_ids.erase(id)
+	if trash_id == id:
+		trash_id = &""
+	_forget(id)
+
+
 ## Removes an ability for good, tier included — a trashed gold ability returns
 ## to the offer pool at base, per the doc.
 func _forget(id: StringName) -> void:
@@ -292,6 +306,8 @@ func to_dict() -> Dictionary:
 		"gacha_pity": gacha_pity,
 		"kpi": kpi,
 		"rooms": rooms.duplicate(),
+		"relic_charges": relic_charges.duplicate(),
+		"room_override": room_override.duplicate(),
 		"past_paths": past_paths.map(func(s: StringName) -> String: return String(s)),
 	}
 
@@ -374,6 +390,9 @@ static func from_dict(data: Dictionary) -> RunState:
 		run.past_paths.append(StringName(str(id)))
 	for slot: Variant in data.get("rooms", []):
 		run.rooms.append(int(slot))
+	for id: Variant in (data.get("relic_charges", {}) as Dictionary):
+		run.relic_charges[StringName(str(id))] = int(data.relic_charges[id])
+	run.room_override = (data.get("room_override", {}) as Dictionary).duplicate()
 	var pending: Variant = data.get("pending_encounter", {})
 	if pending is Dictionary:
 		run.pending_encounter = pending
@@ -388,3 +407,14 @@ static func from_dict(data: Dictionary) -> RunState:
 			run.machine.reels[reel_index].symbols[slot_index] = \
 				StringName(str(reels[reel_index][slot_index]))
 	return run
+
+
+## A charged relic that ran dry (the Energy Drink) leaves the run.
+func settle_relic_charges(charges: Dictionary) -> void:
+	for id: Variant in charges:
+		var relic := StringName(str(id))
+		if int(charges[id]) <= 0:
+			relic_ids.erase(relic)
+			relic_charges.erase(relic)
+		else:
+			relic_charges[relic] = int(charges[id])

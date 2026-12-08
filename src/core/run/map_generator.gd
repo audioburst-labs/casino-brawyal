@@ -47,6 +47,10 @@ static func next_options(db: ContentDB, run: RunState,
 	for slot in types.size():
 		if open.is_empty() or open.has(slot):
 			options.append({"type": types[slot], "slot": slot})
+	# The Elevator (Act II story): every room of this stop is rewritten.
+	if not run.room_override.is_empty() and int(run.room_override.get("stop", 0)) == encounter:
+		for option in options:
+			option["type"] = StringName(str(run.room_override.type))
 	if options.is_empty():
 		# No path data at all: the run still has to be playable, so fall back
 		# to the two fixed encounters and plain combat in between.

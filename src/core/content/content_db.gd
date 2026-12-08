@@ -24,6 +24,19 @@ const KNOWN_OPS: Array[String] = [
 	# the reward layer understand these, `EffectInterpreter` does not.
 	"grant_sticker",          # Cheap Tricks: a sticker of a named or random suit
 	"casino_spin",            # Lost Soul: one pull on the Casino's prize table
+	# Act II's stories (build 1.35), run level too.
+	"act_relic",              # The Suggestion Box: a perk for the rest of the act
+	"lose_relic",             # Hot Desking: a random owned relic goes
+	"lose_max_hp",            # The All-Nighter
+	"next_combat",            # Reply All, the Labelled Lunch: waiting in the next fight
+	"deferred",               # Stock Options: paid at a later stop of the act
+	"room_override",          # The Elevator: every room of the next stop becomes one type
+	"remove_sticker",         # The Shredder
+	"upgrade_random",         # The All-Nighter
+	"remove_ability_pick",    # The Shredder (the player picks)
+	"upgrade_pick",           # The All-Nighter (the player picks)
+	"choose_relic",           # Hot Desking: 1 of 3
+	"choose_upgraded_ability", # Time Out's Something Sweet: 1 of 3, upgraded
 ]
 ## Enemy passives (sheet v0.120). These names live in their own namespace —
 ## `bust` is also an ABILITY id, and the two never meet.
@@ -195,8 +208,11 @@ func all_ability_ids() -> Array:
 	return _abilities.keys()
 
 
+## The relics that can be found, won or bought. Story relics (the Suggestion
+## Box's act-long perks, the Energy Drink) only come from their story.
 func all_relic_ids() -> Array:
-	return _relics.keys()
+	return _relics.keys().filter(func(id: StringName) -> bool:
+		return (_relics[id] as Defs.RelicDef).pool)
 
 
 func lineups_for_stage(stage: int, act: int = 1) -> Array[Dictionary]:
@@ -432,6 +448,8 @@ func _parse_relic(item: Dictionary) -> void:
 	relic.rarity = item.get("rarity", "common")
 	relic.price_min = int(item.get("price_min", 20))
 	relic.price_max = int(item.get("price_max", 30))
+	relic.pool = bool(item.get("pool", true))
+	relic.charges = int(item.get("charges", 0))
 	relic.trigger = StringName(str(item.get("trigger", "")))
 	if not KNOWN_TRIGGERS.has(relic.trigger):
 		errors.append("relic %s: unknown trigger '%s'" % [relic.id, relic.trigger])
@@ -661,6 +679,8 @@ func _parse_story_event(item: Dictionary) -> void:
 	for choice: Dictionary in item.get("choices", []):
 		if not choice.has("label"):
 			errors.append("event %s: choice missing label" % event.id)
+		if not ["", "relic", "coins", "sticker", "abilities", "upgradeable"].has(str(choice.get("requires", ""))):
+			errors.append("event %s: unknown requires '%s'" % [event.id, choice.get("requires")])
 		for effect: Dictionary in choice.get("effects", []):
 			_validate_effect(effect, "event %s" % event.id)
 		event.choices.append(choice)

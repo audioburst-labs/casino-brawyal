@@ -98,6 +98,8 @@ var _hero_start_hp := 0
 ## The run's coins, for the Head of Monetization (it takes them per hit).
 var coins_left := 0
 var _deaths_seen: Dictionary = {}
+## Uses left on a charged relic (the Energy Drink: 5 rounds, carried fight to fight).
+var relic_charges: Dictionary = {}
 
 
 func _init(db: ContentDB, config: Dictionary) -> void:
@@ -149,6 +151,10 @@ func _init(db: ContentDB, config: Dictionary) -> void:
 
 	coins_left = int(config.get("coins", 0))
 	_hero_start_hp = hero.hp
+	var carried: Dictionary = config.get("relic_charges", {})
+	for relic: Defs.RelicDef in _relics:
+		if relic.charges > 0:
+			relic_charges[relic.id] = int(carried.get(relic.id, carried.get(String(relic.id), relic.charges)))
 	for enemy_id in config.get("enemies", []):
 		_spawn_enemy(StringName(str(enemy_id)), false)
 	_apply_next_combat(config.get("next_combat", []))
@@ -806,11 +812,18 @@ func _fire_relics(trigger: StringName) -> void:
 	for relic: Defs.RelicDef in _relics:
 		if relic.trigger != trigger or relic.effects.is_empty():
 			continue
+		if relic.charges > 0 and int(relic_charges.get(relic.id, 0)) <= 0:
+			continue
 		if trigger == &"chips_generated" and not _gained_matches(relic):
 			continue
 		emit_event(&"relic_triggered", {"relic": relic.id})
 		EffectInterpreter.execute(relic.effects, self, hero,
 			targeting.effective_target(enemies))
+		if relic.charges > 0:
+			relic_charges[relic.id] = int(relic_charges[relic.id]) - 1
+			if int(relic_charges[relic.id]) <= 0:
+				relics_spent.append(relic.id)
+				emit_event(&"relic_spent", {"relic": relic.id})
 
 
 func _fire_passives() -> void:
@@ -1029,13 +1042,16 @@ func _check_hero_death() -> void:
 ## The fight in numbers, for Self-Assessment's KPI (After Hours).
 func stats() -> Dictionary:
 	return {"rounds": round_number, "abilities": abilities_fired_this_combat,
-		"hp_lost": maxi(0, _hero_start_hp - hero.hp)}
+		"hp_lost": maxi(0, _hero_start_hp - hero.hp), "relic_charges": relic_charges.duplicate()}
 
 
 ## A story's promise for this fight (Reply All, the Labelled Lunch), from the
 ## run: statuses on every enemy or on Ace, or one more enemy in the line.
 func _apply_next_combat(ops: Array) -> void:
-	for op: Dictionary in ops:
+	# Extra enemies first, so "all enemies start with..." includes Derek.
+	var ordered: Array = ops.filter(func(op: Dictionary) -> bool: return op.get("op") == "extra_enemy")
+	ordered.append_array(ops.filter(func(op: Dictionary) -> bool: return op.get("op") != "extra_enemy"))
+	for op: Dictionary in ordered:
 		match str(op.get("op", "")):
 			"enemy_status":
 				for enemy in enemies:

@@ -1,0 +1,348 @@
+{
+  "type": "events",
+  "items": [
+    {
+      "id": "time_out",
+      "act": 2,
+      "title": "Time Out",
+      "image": "res://assets/story/act2/story_time_out.png",
+      "description": "Deeper in the office you reach the workers' lounge. The dusty sofas have barely been sat on, but the coffee machine is worn smooth and the sink is piled to the brim with dirty mugs. On the far side stands a fully stocked vending machine, glowing with snacks and energy drinks. Might be useful.",
+      "choices": [
+        {
+          "label": "Get a Snack",
+          "requires": "coins",
+          "summary": "Pay {cost} coins. Heal 30% of your maximum health",
+          "outcome": "The machine thinks about it, then drops a granola bar that is mostly chocolate. You feel almost human again.",
+          "effects": [
+            {"op": "lose_coins", "per_encounter": 3},
+            {"op": "heal_pct", "pct": 0.3}
+          ]
+        },
+        {
+          "label": "Buy an Energy Drink",
+          "requires": "coins",
+          "summary": "Pay {cost} coins. Gain the Energy Drink relic",
+          "outcome": "The can is cold enough to hurt. The label lists ingredients you are fairly sure are illegal in most countries.",
+          "effects": [
+            {"op": "lose_coins", "per_encounter": 3},
+            {"op": "grant_relic", "id": "energy_drink"}
+          ]
+        },
+        {
+          "label": "Get Something Sweet",
+          "requires": "coins",
+          "summary": "Pay {cost} coins. Choose 1 of 3 upgraded abilities",
+          "outcome": "Sugar hits the bloodstream and an idea hits right behind it.",
+          "effects": [
+            {"op": "lose_coins", "per_encounter": 4},
+            {"op": "choose_upgraded_ability", "from": 3}
+          ]
+        },
+        {
+          "label": "Short on Cash",
+          "summary": "Walk away with your coins intact",
+          "outcome": "You leave the machine humming to itself. Your wallet thanks you. Your stomach does not.",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "the_shredder",
+      "act": 2,
+      "title": "The Shredder",
+      "image": "res://assets/story/act2/story_the_shredder.png",
+      "description": "In the records room, a shredder hums in the dark. Its bin overflows with confetti that used to be performance reviews. A note taped to the lid reads: \"EVERYTHING GOES BEFORE THE AUDIT.\"",
+      "choices": [
+        {
+          "label": "Shred a Skill",
+          "requires": "abilities",
+          "summary": "Destroy one of your abilities. Gain {coins} coins",
+          "outcome": "The blades take it with a satisfied crunch. Somewhere, an expense report rounds itself up in your favour.",
+          "effects": [
+            {"op": "remove_ability_pick"},
+            {"op": "gain_coins", "per_encounter": 3}
+          ]
+        },
+        {
+          "label": "Shred the Evidence",
+          "requires": "sticker",
+          "summary": "Remove a sticker from your machine. Heal 30% of your maximum health",
+          "outcome": "The sticker peels off with a sigh. Nobody can prove a thing, and you sleep better for it.",
+          "effects": [
+            {"op": "remove_sticker"},
+            {"op": "heal_pct", "pct": 0.3}
+          ]
+        },
+        {
+          "label": "Dig Through the Bin",
+          "summary": "Lose {hp} HP to paper cuts. Gain a random sticker",
+          "outcome": "A hundred tiny cuts later, your fingers close on something glossy that the blades somehow missed.",
+          "effects": [
+            {"op": "lose_hp", "per_encounter": 1},
+            {"op": "grant_sticker", "suit": "random"}
+          ]
+        },
+        {
+          "label": "Leave It Running",
+          "summary": "Walk away",
+          "outcome": "The shredder keeps eating. It has a long night ahead of it.",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "reply_all",
+      "act": 2,
+      "title": "Reply All",
+      "image": "res://assets/story/act2/story_reply_all.png",
+      "description": "An email glows on an unlocked screen: the next team's battle plan, sent to the whole floor by mistake. The cursor blinks over the buttons. Nobody is watching. Probably.",
+      "choices": [
+        {
+          "label": "Reply All With Their Weak Spots",
+          "summary": "In your next combat, all enemies start with Vulnerable 2",
+          "outcome": "Send. Four hundred inboxes now know exactly where they bruise.",
+          "effects": [
+            {"op": "next_combat", "add": {"op": "enemy_status", "status": "vulnerable", "stacks": 2}}
+          ]
+        },
+        {
+          "label": "Forward It to Their Rivals",
+          "summary": "In your next combat, all enemies start with Weak 2",
+          "outcome": "Forwarded, flagged urgent. By the time they read it, the meeting has already gone badly.",
+          "effects": [
+            {"op": "next_combat", "add": {"op": "enemy_status", "status": "weak", "stacks": 2}}
+          ]
+        },
+        {
+          "label": "Sell the Leak",
+          "summary": "Gain {coins} coins. In your next combat, all enemies start with Strength 1",
+          "outcome": "A man in the stairwell pays cash and asks no questions. Word gets around fast, though.",
+          "effects": [
+            {"op": "gain_coins", "per_encounter": 2},
+            {"op": "next_combat", "add": {"op": "enemy_status", "status": "strength", "stacks": 1}}
+          ]
+        },
+        {
+          "label": "Close the Laptop",
+          "summary": "Walk away",
+          "outcome": "Click. The screen goes dark, and so does the temptation.",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "suggestion_box",
+      "act": 2,
+      "title": "The Suggestion Box",
+      "image": "res://assets/story/act2/story_suggestion_box.png",
+      "description": "A dented metal box on the wall: YOUR IDEAS MATTER. It is full of cobwebs and one very old sandwich. Maybe this time someone will actually read one.",
+      "choices": [
+        {
+          "label": "Longer Breaks",
+          "summary": "For the rest of this act, start each combat with 6 Block",
+          "outcome": "Two days later a memo goes out: breaks are now fifteen minutes longer. Nobody knows who to thank.",
+          "effects": [
+            {"op": "act_relic", "relic": "longer_breaks"}
+          ]
+        },
+        {
+          "label": "Better Coffee",
+          "summary": "For the rest of this act, start each combat with Strength 1",
+          "outcome": "The new machine arrives by lunch. It is terrifyingly good.",
+          "effects": [
+            {"op": "act_relic", "relic": "better_coffee"}
+          ]
+        },
+        {
+          "label": "Performance Bonuses",
+          "summary": "For the rest of this act, gain 10 extra coins after each combat",
+          "outcome": "Accounting approves it by accident. You are not going to tell them.",
+          "effects": [
+            {"op": "act_relic", "relic": "performance_bonuses"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stock_options",
+      "act": 2,
+      "title": "Stock Options",
+      "image": "res://assets/story/act2/story_stock_options.png",
+      "description": "A smiling recruiter slides a glossy folder across the desk. \"Most people here are paid in exposure. You? You get equity.\" The share price on the folder has been crossed out twice.",
+      "choices": [
+        {
+          "label": "Cash Out Now",
+          "summary": "Gain {coins} coins",
+          "outcome": "The recruiter's smile thins, but the money is real.",
+          "effects": [
+            {"op": "gain_coins", "per_encounter": 2}
+          ]
+        },
+        {
+          "label": "Let It Vest",
+          "summary": "Gain nothing now. At Encounter 9, gain {later} coins",
+          "outcome": "You sign on the dotted line. The folder promises great things, eventually.",
+          "effects": [
+            {"op": "deferred", "stop": 9, "effects": [
+              {"op": "gain_coins", "per_encounter": 5}
+            ]}
+          ]
+        },
+        {
+          "label": "Buy In",
+          "requires": "coins",
+          "summary": "Pay {cost} coins. At Encounter 9, gain {later} coins and a relic",
+          "outcome": "You put your own money on the table. The recruiter looks almost impressed.",
+          "effects": [
+            {"op": "lose_coins", "per_encounter": 1},
+            {"op": "deferred", "stop": 9, "effects": [
+              {"op": "gain_coins", "per_encounter": 3},
+              {"op": "grant_relic"}
+            ]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the_elevator",
+      "act": 2,
+      "max_stop": 7,
+      "title": "The Elevator",
+      "image": "res://assets/story/act2/story_the_elevator.png",
+      "description": "An elevator with no floor numbers. Just one brass button and a hand-written sign: MAINTENANCE ONLY. The doors open before you touch it.",
+      "choices": [
+        {
+          "label": "Ride Up",
+          "summary": "Every room in your next encounter becomes a Treasure",
+          "outcome": "The car climbs for a long time. When the doors open, the floor glitters.",
+          "effects": [
+            {"op": "room_override", "type": "treasure"}
+          ]
+        },
+        {
+          "label": "Ride Down",
+          "summary": "Every room in your next encounter becomes a Rest",
+          "outcome": "Down past the basement, to a floor that smells of clean sheets and silence.",
+          "effects": [
+            {"op": "room_override", "type": "rest"}
+          ]
+        },
+        {
+          "label": "Take the Stairs",
+          "summary": "Gain {coins} coins from the change on the elevator floor",
+          "outcome": "You scoop up the loose change and take the stairs. Elevators like that never end well.",
+          "effects": [
+            {"op": "gain_coins", "per_encounter": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hot_desking",
+      "act": 2,
+      "title": "Hot Desking",
+      "image": "res://assets/story/act2/story_hot_desking.png",
+      "description": "The company has abolished assigned seats. Every desk is fair game, including the ones with someone else's things still in the drawers.",
+      "choices": [
+        {
+          "label": "Swap Desks",
+          "requires": "relic",
+          "summary": "Lose a random relic. Gain 2 random relics",
+          "outcome": "You leave something behind and take twice as much. Hot desking works for you.",
+          "effects": [
+            {"op": "lose_relic"},
+            {"op": "grant_relic", "count": 2}
+          ]
+        },
+        {
+          "label": "Clean Out a Drawer",
+          "summary": "Gain {coins} coins",
+          "outcome": "Loose change, a gift card and an envelope marked PETTY CASH. Finders keepers.",
+          "effects": [
+            {"op": "gain_coins", "per_encounter": 2}
+          ]
+        },
+        {
+          "label": "Claim the Corner Desk",
+          "summary": "Lose {hp} HP in the scuffle. Choose 1 of 3 relics",
+          "outcome": "Three people wanted the window seat. You wanted it more.",
+          "effects": [
+            {"op": "lose_hp", "per_encounter": 1},
+            {"op": "choose_relic", "from": 3}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all_nighter",
+      "act": 2,
+      "title": "The All-Nighter",
+      "image": "res://assets/story/act2/story_all_nighter.png",
+      "description": "The 24-hour coffee bar never closes, and neither do the people at it. Someone pushes a mug at you that smells like battery acid. \"You get used to it.\"",
+      "choices": [
+        {
+          "label": "Drink the Whole Pot",
+          "summary": "Lose 6 maximum health. Upgrade 2 random abilities",
+          "outcome": "Your heart takes up drumming. Your hands have never been faster.",
+          "effects": [
+            {"op": "lose_max_hp", "amount": 6},
+            {"op": "upgrade_random", "count": 2}
+          ]
+        },
+        {
+          "label": "Just One Cup",
+          "requires": "upgradeable",
+          "summary": "Lose {hp} HP. Upgrade 1 ability of your choice",
+          "outcome": "One cup is plenty. You spend the jitters sharpening something you already know.",
+          "effects": [
+            {"op": "lose_hp", "per_encounter": 1},
+            {"op": "upgrade_pick"}
+          ]
+        },
+        {
+          "label": "Sleep Under the Desk",
+          "summary": "Heal 25% of your maximum health",
+          "outcome": "The carpet smells of toner, but nobody looks under desks. You wake up a new man.",
+          "effects": [
+            {"op": "heal_pct", "pct": 0.25}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "labelled_lunch",
+      "act": 2,
+      "title": "The Labelled Lunch",
+      "image": "res://assets/story/act2/story_labelled_lunch.png",
+      "description": "The office fridge hums under a laminated sign: DO NOT TOUCH OTHER PEOPLE'S FOOD. Behind it sits a perfect sandwich labelled \"DEREK. I WILL KNOW.\"",
+      "choices": [
+        {
+          "label": "Eat Derek's Lunch",
+          "summary": "Heal 45% of your maximum health. Derek joins your next combat",
+          "outcome": "It is the best sandwich you have ever eaten. Somewhere down the hall, a chair scrapes back.",
+          "effects": [
+            {"op": "heal_pct", "pct": 0.45},
+            {"op": "next_combat", "add": {"op": "extra_enemy", "enemy": "dedicated_employee", "name": "Derek"}}
+          ]
+        },
+        {
+          "label": "Eat Your Own Sad Lunch",
+          "summary": "Heal 20% of your maximum health",
+          "outcome": "Cold rice, three peas. It does the job, mostly.",
+          "effects": [
+            {"op": "heal_pct", "pct": 0.2}
+          ]
+        },
+        {
+          "label": "Sell Derek's Lunch",
+          "summary": "Gain {coins} coins. Derek joins your next combat",
+          "outcome": "The intern pays double. Derek will know. Derek always knows.",
+          "effects": [
+            {"op": "gain_coins", "per_encounter": 3},
+            {"op": "next_combat", "add": {"op": "extra_enemy", "enemy": "dedicated_employee", "name": "Derek"}}
+          ]
+        }
+      ]
+    }
+  ]
+}
