@@ -89,6 +89,13 @@ var _summon_counter := 0
 var _scripted_spins: Array = []
 var _spin_index := 0
 var _first_moves: Dictionary = {}
+## Act II (build 1.35). What Ace dealt to enemies and the Block he gained this
+## round: the Floor Manager's Quota and Audit read them on his turn.
+var hero_damage_this_round := 0
+var hero_block_this_round := 0
+## The run's coins, for the Head of Monetization (it takes them per hit).
+var coins_left := 0
+var _deaths_seen: Dictionary = {}
 
 
 func _init(db: ContentDB, config: Dictionary) -> void:
@@ -138,8 +145,10 @@ func _init(db: ContentDB, config: Dictionary) -> void:
 				# Already used this run: it is carried but does nothing.
 				_has_policy = not (config.get("spent_relics", []) as Array).has("signed_policy")
 
+	coins_left = int(config.get("coins", 0))
 	for enemy_id in config.get("enemies", []):
 		_spawn_enemy(StringName(str(enemy_id)), false)
+	_apply_next_combat(config.get("next_combat", []))
 
 
 func drain_events() -> Array[CombatEvent]:
@@ -150,6 +159,12 @@ func drain_events() -> Array[CombatEvent]:
 
 func emit_event(type: StringName, data: Dictionary = {}) -> void:
 	_events.append(CombatEvent.new(type, data))
+	# Quota and Audit (the Floor Manager) read what Ace did this round.
+	if type == &"damage_dealt" and hero != null and data.get("source") == hero.id \
+			and data.get("target") != hero.id:
+		hero_damage_this_round += int(data.get("amount", 0))
+	elif type == &"block_gained" and hero != null and data.get("actor") == hero.id:
+		hero_block_this_round += int(data.get("amount", 0))
 
 
 func weak_pct() -> float:
@@ -266,6 +281,13 @@ func begin_round() -> bool:
 		return false
 	round_number += 1
 	abilities_fired_this_round = 0
+	hero_damage_this_round = 0
+	hero_block_this_round = 0
+	for ability in abilities:
+		if ability.laid_off > 0:
+			ability.laid_off -= 1
+			if ability.laid_off == 0:
+				emit_event(&"ability_rehired", {"ability": ability.def.id})
 	_exclusive_lock = null
 	# The hero's turn begins: his shield drops and his buffs tick (patch 0.22).
 	# Enemies tick their own at their own slot in the enemy phase.
@@ -278,6 +300,7 @@ func begin_round() -> bool:
 		_fire_relics(&"combat_started")
 	_fire_relics(&"round_started")
 
+	_round_start_passives()
 	_intents.clear()
 	_intent_ids.clear()
 	var shown := []
@@ -285,14 +308,19 @@ func begin_round() -> bool:
 		if not enemy.is_alive():
 			continue
 		var brain: EnemyBrain = _brains[enemy.id]
+		var phase_before := brain.current_phase()
 		var move_id := brain.next_move(rng.stream(&"combat"), float(enemy.hp) / enemy.max_hp)
 		move_id = _skip_summon_if_full(enemy, move_id)
+		move_id = _cursed_move(enemy, move_id)
+		if brain.current_phase() != phase_before:
+			emit_event(&"enemy_phase", {"actor": enemy.id, "phase": brain.current_phase()})
 		var move: Dictionary = _db.get_enemy(enemy.def_id).moves.get(move_id, {})
 		_intents[enemy.id] = move
 		_intent_ids[enemy.id] = move_id
 		var entry := _build_intent_entry(enemy, move_id)
 		shown.append(entry)
 	emit_event(&"intents_shown", {"intents": shown})
+	_lay_off()
 	# Passives fire once the intents are known: Face Reader pays per announced
 	# hit (sheet 1.26), and the rest do not care which comes first.
 	_fire_passives()
@@ -415,17 +443,17 @@ func choose(index: int) -> bool:
 ## Patch 0.13: with all MAX_ENEMIES slots full, summon moves are swapped for
 ## the enemy's next non-summon move.
 func _skip_summon_if_full(enemy: CombatActor, move_id: String) -> String:
+	# "If he can't summon, skip the summon ability" (designer, 1.35, for every
+	# summoner): the brain moves on to its next move, as if the summon had been
+	# played, rather than swapping in some other move.
 	var moves: Dictionary = _db.get_enemy(enemy.def_id).moves
-	if moves.get(move_id, {}).get("intent", {}).get("summon", {}).is_empty():
-		return move_id
-	if _living_count() < MAX_ENEMIES:
-		return move_id
-	var keys := moves.keys()
-	var start := keys.find(move_id)
-	for offset in range(1, keys.size()):
-		var candidate: String = keys[(start + offset) % keys.size()]
-		if moves[candidate].get("intent", {}).get("summon", {}).is_empty():
-			return candidate
+	var brain: EnemyBrain = _brains[enemy.id]
+	for attempt in 8:
+		if moves.get(move_id, {}).get("intent", {}).get("summon", {}).is_empty():
+			return move_id
+		if _living_count() < MAX_ENEMIES:
+			return move_id
+		move_id = brain.next_move(rng.stream(&"combat"), float(enemy.hp) / enemy.max_hp)
 	return move_id
 
 
@@ -446,6 +474,7 @@ func _build_intent_entry(enemy: CombatActor, move_id: String) -> Dictionary:
 		StatusRules.attack_damage(_move_per_hit(enemy, intent), enemy, _weak_pct),
 		hero, _vuln_pct)
 	entry["display_instances"] = _move_instances(enemy, intent)
+	_act_two_intent(enemy, intent, entry)
 	if not _db.get_enemy(enemy.def_id).passive.is_empty():
 		entry["passive"] = _db.get_enemy(enemy.def_id).passive
 		entry["passive_count"] = enemy.passive_counter
@@ -513,6 +542,9 @@ func assign_chip(suit: StringName, ability_index: int, slot_index: int) -> bool:
 	ability.fill(slot_index, suit)
 	emit_event(&"chip_assigned",
 		{"ability": ability.def.id, "slot": slot_index, "suit": suit})
+	_curse_bites(suit)
+	if phase == Phase.ENDED:
+		return true
 	if ability.is_full():
 		_fire_ability(ability)
 	return true
@@ -569,6 +601,8 @@ static func passive_start(passive: Dictionary) -> int:
 			if str(passive.get("mode", "")) == "death":
 				return -1                # the Chip Goblin: nothing to count down
 			return maxi(1, int(passive.get("every", 20)))
+		"red_tape":
+			return maxi(1, int(passive.get("every", 4)))
 	return -1
 
 
@@ -580,7 +614,7 @@ func on_enemy_damaged(actor: CombatActor, hp_lost: int) -> void:
 	var passive: Dictionary = _db.get_enemy(actor.def_id).passive
 	if passive.is_empty():
 		return
-	if str(passive.get("mode", "")) == "death":
+	if str(passive.get("mode", "")) == "death" or not ["bust", "break"].has(str(passive.get("type", ""))):
 		return
 	var start := passive_start(passive)
 	if str(passive.get("type", "")) == "bust":
@@ -642,6 +676,11 @@ func _tick_loans() -> void:
 func check_death(actor: CombatActor) -> void:
 	if actor.is_alive() or actor.is_hero:
 		return
+	# Once per unit (Act II: Delegate and Reliant would answer a death twice), and
+	# a unit that fled or combined never died at all.
+	if actor.gone or _deaths_seen.has(actor.id):
+		return
+	_deaths_seen[actor.id] = true
 	emit_event(&"actor_died", {"actor": actor.id})
 	# Break, death mode (sheet v0.123, the Chip Goblin): "When I die, give the
 	# player a random Chip."
@@ -653,6 +692,14 @@ func check_death(actor: CombatActor) -> void:
 	if targeting.manual_target_id == actor.id:
 		targeting.manual_target_id = &""
 	_fire_relics(&"enemy_killed")
+	_on_enemy_death(actor)
+	_check_win()
+
+
+## Every enemy dead or gone: the fight is won.
+func _check_win() -> void:
+	if phase == Phase.ENDED:
+		return
 	if enemies.all(func(e: CombatActor) -> bool: return not e.is_alive()):
 		# The after-fight relics (Hip Flask) fire BEFORE the win is announced, so
 		# their healing is on the event list ahead of the banner and the screen
@@ -689,7 +736,7 @@ func _spin_machine() -> void:
 ## slot closest to the middle of the screen, index 3 the furthest. That order
 ## is also the enemy phase's "left to right" acting order.
 func _spawn_enemy(def_id: StringName, announce := true,
-		summoner: CombatActor = null) -> void:
+		summoner: CombatActor = null, at := -1) -> void:
 	var def := _db.get_enemy(def_id)
 	var stream := rng.stream(&"combat")
 	var hp := int(round(stream.randi_range(def.hp_min, def.hp_max) * _hp_mult))
@@ -698,7 +745,7 @@ func _spawn_enemy(def_id: StringName, announce := true,
 	if str(def.passive.get("type", "")) == "bust":
 		enemy.passive_counter = maxi(0, hp - enemy.passive_counter)
 	_summon_counter += 1
-	var slot := _summon_slot(summoner)
+	var slot := _summon_slot(summoner) if at < 0 else mini(at, enemies.size())
 	if slot < 0:
 		enemies.append(enemy)
 	else:
@@ -820,6 +867,7 @@ func _fire_ability(ability: AbilityState) -> void:
 	_fire_relics(&"ability_activated")
 	_active_ability = null
 	ability.clear()
+	_red_tape()
 
 
 func _run_enemy_phase() -> void:
@@ -830,6 +878,7 @@ func _run_enemy_phase() -> void:
 		# tick — so a Stun is spent by the very action it skipped (patch 0.22).
 		enemy.on_turn_start()
 		emit_event(&"turn_started", {"actor": enemy.id})
+		_scope_creep_strength(enemy)
 		if enemy.has_status(&"stun"):
 			emit_event(&"enemy_move", {"actor": enemy.id, "skipped": true})
 			enemy.tick_turn_end()
@@ -848,6 +897,9 @@ func _execute_move(enemy: CombatActor, allow_encore: bool) -> void:
 	var intent: Dictionary = move.get("intent", {})
 
 	emit_event(&"enemy_move", {"actor": enemy.id, "skipped": false})
+
+	if _act_two_move(enemy, intent):
+		return
 
 	# Absorb (sheet v0.120): "remove all chips placed on abilities."
 	if intent.get("absorb", false):
@@ -941,6 +993,8 @@ func _hit_hero(enemy: CombatActor, base: int) -> void:
 		"amount": damage, "hp_lost": hp_lost,
 		"blocked": hero.last_absorbed,
 	})
+	if hp_lost > 0:
+		_microtransaction(enemy)
 
 
 ## The hero dies like anyone else: `actor_died` first, so the presenter can
@@ -963,3 +1017,274 @@ func _check_hero_death() -> void:
 	emit_event(&"actor_died", {"actor": hero.id})
 	emit_event(&"combat_lost", {})
 	phase = Phase.ENDED
+
+
+# ---- Act II (build 1.35) -------------------------------------------------
+
+
+## A story's promise for this fight (Reply All, the Labelled Lunch), from the
+## run: statuses on every enemy or on Ace, or one more enemy in the line.
+func _apply_next_combat(ops: Array) -> void:
+	for op: Dictionary in ops:
+		match str(op.get("op", "")):
+			"enemy_status":
+				for enemy in enemies:
+					enemy.apply_status(StringName(str(op.status)), int(op.get("stacks", 1)))
+			"hero_status":
+				hero.apply_status(StringName(str(op.status)), int(op.get("stacks", 1)))
+			"extra_enemy":
+				if _living_count() >= MAX_ENEMIES:
+					continue
+				_spawn_enemy(StringName(str(op.enemy)), false)
+				if op.has("name"):
+					enemies[-1].display_name = str(op.name)
+
+
+func _passive_of(actor: CombatActor) -> Dictionary:
+	return _db.get_enemy(actor.def_id).passive
+
+
+func _passive_type(actor: CombatActor) -> String:
+	return str(_passive_of(actor).get("type", ""))
+
+
+func _every(passive: Dictionary) -> bool:
+	var every := maxi(1, int(passive.get("every_rounds", 1)))
+	return (round_number - 1) % every == 0
+
+
+## Scope Creep (the Project Manager): a Ticket every 2 rounds, from round 1,
+## while there is room. Spawned before the intents, so it shows its own.
+func _round_start_passives() -> void:
+	for enemy: CombatActor in enemies.duplicate():
+		if not enemy.is_alive() or _passive_type(enemy) != "scope_creep":
+			continue
+		var passive := _passive_of(enemy)
+		if _every(passive) and _living_count() < MAX_ENEMIES:
+			_spawn_enemy(StringName(str(passive.get("ticket", "ticket"))), true, enemy)
+
+
+## Cursed Slot (the Prototype): a suit is raffled each round and decides the move.
+func _cursed_move(enemy: CombatActor, move_id: String) -> String:
+	if _passive_type(enemy) != "cursed_slot":
+		return move_id
+	enemy.curse = ContentDB.SUITS[rng.stream(&"combat").randi_range(0, ContentDB.SUITS.size() - 1)]
+	return str((_passive_of(enemy).get("moves", {}) as Dictionary).get(String(enemy.curse), move_id))
+
+
+## Placing a chip of a cursed suit hurts Ace, once per Prototype holding it.
+func _curse_bites(suit: StringName) -> void:
+	for enemy in enemies:
+		if not enemy.is_alive() or enemy.curse != suit or _passive_type(enemy) != "cursed_slot":
+			continue
+		var hp_lost: int = hero.take_damage(int(_passive_of(enemy).get("damage", 2)))
+		emit_event(&"damage_dealt", {"source": enemy.id, "target": hero.id,
+			"amount": int(_passive_of(enemy).get("damage", 2)), "hp_lost": hp_lost,
+			"blocked": hero.last_absorbed, "curse": suit})
+		_check_hero_death()
+		if phase == Phase.ENDED:
+			return
+
+
+## Layoffs (the HR Director): every 3 rounds from round 1, one equipped ability
+## takes no chips for 2 rounds. Chips already on it stay.
+func _lay_off() -> void:
+	for enemy in enemies:
+		if not enemy.is_alive() or _passive_type(enemy) != "layoffs":
+			continue
+		var passive := _passive_of(enemy)
+		if not _every(passive):
+			continue
+		var open := abilities.filter(func(a: AbilityState) -> bool: return a.laid_off <= 0)
+		if open.is_empty():
+			return
+		var chosen: AbilityState = open[rng.stream(&"combat").randi_range(0, open.size() - 1)]
+		chosen.laid_off = int(passive.get("rounds", 2))
+		emit_event(&"ability_laid_off", {"actor": enemy.id, "ability": chosen.def.id,
+			"rounds": chosen.laid_off})
+
+
+## Red Tape (the Compliance Auditor): every 4th ability Ace plays, Absorb.
+func _red_tape() -> void:
+	for enemy in enemies:
+		if not enemy.is_alive() or _passive_type(enemy) != "red_tape":
+			continue
+		enemy.passive_counter -= 1
+		if enemy.passive_counter <= 0:
+			var taken := 0
+			for ability in abilities:
+				for slot in ability.filled.size():
+					if ability.filled[slot] != &"":
+						taken += 1
+				ability.clear()
+			emit_event(&"chips_absorbed", {"actor": enemy.id, "count": taken})
+			enemy.passive_counter = passive_start(_passive_of(enemy))
+		emit_event(&"passive_counter", {"actor": enemy.id, "value": enemy.passive_counter})
+
+
+func _living_tickets(owner: CombatActor) -> int:
+	var ticket := StringName(str(_passive_of(owner).get("ticket", "ticket")))
+	return enemies.filter(func(e: CombatActor) -> bool:
+		return e.is_alive() and e.def_id == ticket).size()
+
+
+## Scope Creep: at the start of its turn, 1 Strength per living Ticket.
+func _scope_creep_strength(enemy: CombatActor) -> void:
+	if _passive_type(enemy) != "scope_creep":
+		return
+	var stacks := _living_tickets(enemy) * int(_passive_of(enemy).get("strength", 1))
+	if stacks <= 0:
+		return
+	enemy.apply_status(&"strength", stacks)
+	emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": stacks})
+
+
+## Microtransactions (the Head of Monetization): per hit that costs Ace health,
+## he loses coins and it heals; with no coins left it gains Strength instead.
+func _microtransaction(enemy: CombatActor) -> void:
+	if _passive_type(enemy) != "microtransactions":
+		return
+	var passive := _passive_of(enemy)
+	if coins_left > 0:
+		var take := mini(coins_left, int(passive.get("coins", 3)))
+		coins_left -= take
+		var landing := {"op": "lose_coins", "amount": take}
+		run_ops.append(landing)
+		emit_event(&"run_effect", landing.duplicate())
+		var amount := int(passive.get("heal", 3))
+		enemy.heal(amount)
+		emit_event(&"healed", {"actor": enemy.id, "amount": amount})
+	else:
+		var stacks := int(passive.get("strength", 1))
+		enemy.apply_status(&"strength", stacks)
+		emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": stacks})
+
+
+## Quota X / Audit X (the Floor Manager): the requirement rises 1 per 2 Strength
+## and the penalty 1 per Strength (designer, 1.35).
+func quota_terms(enemy: CombatActor, terms: Dictionary) -> Vector2i:
+	var strength := enemy.status_stacks(&"strength")
+	return Vector2i(int(terms.get("need", 0)) + strength / 2,
+		int(terms.get("penalty", 0)) + strength)
+
+
+## The moves only Act II has. True when the move is over (the unit died or left).
+func _act_two_move(enemy: CombatActor, intent: Dictionary) -> bool:
+	if int(intent.get("self_damage", 0)) > 0:
+		var amount := int(intent.self_damage)
+		var hp_lost: int = enemy.take_damage(amount)
+		emit_event(&"damage_dealt", {"source": enemy.id, "target": enemy.id,
+			"amount": amount, "hp_lost": hp_lost, "blocked": enemy.last_absorbed})
+		check_death(enemy)
+		if not enemy.is_alive():
+			return true
+	var combine: Dictionary = intent.get("combine", {})
+	if not combine.is_empty():
+		var partner := _combine_partner(enemy, combine)
+		if partner != null:
+			var at := mini(enemies.find(partner), enemies.find(enemy))
+			enemy.gone = true
+			partner.gone = true
+			emit_event(&"enemies_combined", {"actors": [partner.id, enemy.id],
+				"into": StringName(str(combine.into))})
+			_remove_actor(partner)
+			_remove_actor(enemy)
+			_spawn_enemy(StringName(str(combine.into)), true, null, at)
+			return true
+	if intent.get("flee", false):
+		enemy.gone = true
+		emit_event(&"enemy_fled", {"actor": enemy.id})
+		_remove_actor(enemy)
+		_check_win()
+		return true
+	for kind: String in ["quota", "audit"]:
+		var terms: Dictionary = intent.get(kind, {})
+		if terms.is_empty():
+			continue
+		var t := quota_terms(enemy, terms)
+		var done := hero_damage_this_round if kind == "quota" else hero_block_this_round
+		var met := done >= t.x
+		emit_event(&"quota_checked", {"actor": enemy.id, "kind": kind, "need": t.x,
+			"done": done, "met": met})
+		if not met:
+			var damage := StatusRules.damage_taken(t.y, hero, _vuln_pct)
+			var hp_lost: int = hero.take_damage(damage)
+			emit_event(&"damage_dealt", {"source": enemy.id, "target": hero.id,
+				"amount": damage, "hp_lost": hp_lost, "blocked": hero.last_absorbed})
+			_check_hero_death()
+	return false
+
+
+func _combine_partner(enemy: CombatActor, combine: Dictionary) -> CombatActor:
+	var with := StringName(str(combine.get("with", "")))
+	for other in enemies:
+		if other != enemy and other.is_alive() and other.def_id == with:
+			return other
+	return null
+
+
+## What happens when an enemy dies: its allies answer first (Reliant, Delegate,
+## Shareholder Value, Eager to Please), then the dead one splits (Wake Up!),
+## so the two new units do not count as allies who saw it die.
+func _on_enemy_death(actor: CombatActor) -> void:
+	var own := _passive_of(actor)
+	var own_type := str(own.get("type", ""))
+	for ally: CombatActor in enemies.duplicate():
+		if ally == actor or not ally.is_alive():
+			continue
+		if own_type == "eager_to_please":
+			_grant_status(ally, own)
+		match _passive_type(ally):
+			"delegate", "shareholder_value":
+				_grant_status(ally, _passive_of(ally))
+			"reliant":
+				var amount := int(_passive_of(ally).get("damage", 3))
+				var hp_lost: int = ally.take_damage(amount)
+				emit_event(&"damage_dealt", {"source": actor.id, "target": ally.id,
+					"amount": amount, "hp_lost": hp_lost, "blocked": ally.last_absorbed})
+				check_death(ally)
+	if own_type == "layoffs" and not enemies.any(func(e: CombatActor) -> bool:
+			return e.is_alive() and _passive_type(e) == "layoffs"):
+		for ability in abilities:
+			if ability.laid_off > 0:
+				ability.laid_off = 0
+				emit_event(&"ability_rehired", {"ability": ability.def.id})
+	if own_type == "split" and phase != Phase.ENDED:
+		var at := enemies.find(actor)
+		var into: Array = own.get("into", [])
+		emit_event(&"enemy_split", {"actor": actor.id})
+		_remove_actor(actor)
+		# The Workstation is seated inward of the Employee, so it acts first and
+		# gets its swing in before the two combine (designer, 1.35).
+		for index in into.size():
+			if _living_count() >= MAX_ENEMIES:
+				break
+			_spawn_enemy(StringName(str(into[index])), true, null, mini(at + index, enemies.size()))
+
+
+func _grant_status(target: CombatActor, passive: Dictionary) -> void:
+	var status := StringName(str(passive.get("status", "strength")))
+	var stacks := int(passive.get("stacks", 1))
+	target.apply_status(status, stacks)
+	emit_event(&"status_applied", {"actor": target.id, "status": status, "stacks": stacks})
+
+
+## Intent extras the presenter shows: the cursed suit, a Quota's terms, the
+## Strength a Project Manager will gain from its Tickets, combine or flee.
+func _act_two_intent(enemy: CombatActor, intent: Dictionary, entry: Dictionary) -> void:
+	if enemy.curse != &"":
+		entry["curse"] = enemy.curse
+	for kind: String in ["quota", "audit"]:
+		var terms: Dictionary = intent.get(kind, {})
+		if terms.is_empty():
+			continue
+		var t := quota_terms(enemy, terms)
+		entry[kind] = {"need": t.x, "penalty": StatusRules.damage_taken(t.y, hero, _vuln_pct),
+			"done": hero_damage_this_round if kind == "quota" else hero_block_this_round}
+	if _passive_type(enemy) == "scope_creep" and int(intent.get("instances", 0)) > 0:
+		var pending := _living_tickets(enemy) * int(_passive_of(enemy).get("strength", 1))
+		entry["display_per_hit"] = StatusRules.damage_taken(StatusRules.attack_damage(
+			_move_per_hit(enemy, intent) + pending, enemy, _weak_pct), hero, _vuln_pct)
+	var combine: Dictionary = intent.get("combine", {})
+	if not combine.is_empty():
+		entry["combine"] = _combine_partner(enemy, combine) != null

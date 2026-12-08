@@ -8,11 +8,16 @@ var def: Defs.AbilityDef
 var filled: Array[StringName] = []  # one entry per cost slot; &"" = empty
 var uses_this_round := 0            # for per_turn-limited abilities
 var uses_this_combat := 0           # for per_combat-limited abilities
+## Rounds left Laid Off by the HR Director (Act II): it takes no chips, but
+## chips already on it stay.
+var laid_off := 0
 
 
 ## Spent for this round, either way: per_turn resets at the round start,
 ## per_combat never does (sheet v0.19 — House Edge and Face Reader).
 func exhausted() -> bool:
+	if laid_off > 0:
+		return true
 	if def.per_turn > 0 and uses_this_round >= def.per_turn:
 		return true
 	return def.per_combat > 0 and uses_this_combat >= def.per_combat

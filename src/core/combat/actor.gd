@@ -26,6 +26,11 @@ var passive_counter := -1
 ## "Deal X% more damage this turn" (All In, sheet v0.122). Cleared at the
 ## owner's turn start like Block, because "this turn" means exactly that.
 var damage_bonus_pct := 0.0
+## Left the fight without dying (Act II: a Scared Employee fleeing, or two
+## units combining into one). Not a death: no on-death passive fires.
+var gone := false
+## The suit a Prototype's Cursed Slot raffled this round, or &"".
+var curse: StringName = &""
 
 func _init(actor_id: StringName, definition_id: StringName, name_text: String,
 		hit_points: int, hero: bool = false) -> void:
@@ -37,7 +42,7 @@ func _init(actor_id: StringName, definition_id: StringName, name_text: String,
 	is_hero = hero
 
 func is_alive() -> bool:
-	return hp > 0
+	return hp > 0 and not gone
 
 
 

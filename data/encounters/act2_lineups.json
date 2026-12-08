@@ -1,0 +1,25 @@
+{
+  "type": "lineups",
+  "items": [
+    {"id": "new_hire", "act": 2, "stage": 1, "enemies": ["dedicated_employee"], "gold_min": 81, "gold_max": 99},
+    {"id": "gallery_opening", "act": 2, "stage": 1, "enemies": ["deranged_artist"], "gold_min": 81, "gold_max": 99},
+    {"id": "intern_pool", "act": 2, "stage": 1, "enemies": ["unpaid_intern", "unpaid_intern", "unpaid_intern", "unpaid_intern"], "gold_min": 81, "gold_max": 99},
+    {"id": "beta_test", "act": 2, "stage": 2, "enemies": ["prototype", "prototype", "prototype"], "gold_min": 90, "gold_max": 110},
+    {"id": "team_huddle", "act": 2, "stage": 2, "enemies": ["unpaid_intern", "unpaid_intern", "team_manager"], "gold_min": 90, "gold_max": 110},
+    {"id": "desk_duty", "act": 2, "stage": 2, "enemies": ["aggressive_workstation", "dedicated_employee"], "gold_min": 90, "gold_max": 110},
+    {"id": "creative_differences", "act": 2, "stage": 3, "enemies": ["deranged_artist", "deranged_artist"], "gold_min": 99, "gold_max": 121},
+    {"id": "compliance_check", "act": 2, "stage": 3, "enemies": ["compliance_auditor"], "gold_min": 99, "gold_max": 121},
+    {"id": "all_hands", "act": 2, "stage": 3, "enemies": ["unpaid_intern", "unpaid_intern", "unpaid_intern", "team_manager"], "gold_min": 99, "gold_max": 121},
+    {"id": "recall_notice", "act": 2, "stage": 4, "enemies": ["prototype", "prototype", "prototype", "prototype"], "gold_min": 108, "gold_max": 132},
+    {"id": "open_plan", "act": 2, "stage": 4, "enemies": ["aggressive_workstation", "aggressive_workstation", "aggressive_workstation", "dedicated_employee"], "gold_min": 108, "gold_max": 132},
+    {"id": "middle_management", "act": 2, "stage": 4, "enemies": ["aggressive_workstation", "dedicated_employee", "team_manager"], "gold_min": 108, "gold_max": 132},
+    {"id": "failed_audit", "act": 2, "stage": 5, "enemies": ["prototype", "prototype", "compliance_auditor"], "gold_min": 117, "gold_max": 143},
+    {"id": "art_department", "act": 2, "stage": 5, "enemies": ["unpaid_intern", "unpaid_intern", "deranged_artist", "deranged_artist"], "gold_min": 117, "gold_max": 143},
+    {"id": "gallery_wing", "act": 2, "stage": 5, "enemies": ["deranged_artist", "deranged_artist", "deranged_artist"], "gold_min": 117, "gold_max": 143},
+    {"id": "elite_hr_director", "act": 2, "stage": 0, "elite": true, "enemies": ["hr_director"], "gold_min": 135, "gold_max": 165},
+    {"id": "elite_project_manager", "act": 2, "stage": 0, "elite": true, "enemies": ["project_manager"], "gold_min": 135, "gold_max": 165},
+    {"id": "elite_head_of_monetization", "act": 2, "stage": 0, "elite": true, "enemies": ["head_of_monetization"], "gold_min": 135, "gold_max": 165},
+    {"id": "performance_review", "act": 2, "stage": 0, "mid_boss": true, "enemies": ["floor_manager", "temp", "temp"], "gold_min": 135, "gold_max": 165},
+    {"id": "hostile_takeover", "act": 2, "stage": 6, "enemies": ["the_ceo"], "gold_min": 180, "gold_max": 220}
+  ]
+}

@@ -19,6 +19,7 @@ var _step := 0
 var _last_move := ""
 var _queue: Array[String] = []
 var _phase_brains: Array[EnemyBrain] = []
+var _phase_reached := 0
 
 
 func _init(config: Dictionary, moves: Dictionary) -> void:
@@ -63,6 +64,11 @@ func next_move(rng: RandomNumberGenerator, hp_ratio: float = 1.0) -> String:
 			return _next_phased(rng, hp_ratio)
 	push_error("EnemyBrain: unknown brain type '%s'" % _config.get("type"))
 	return ""
+
+
+## The deepest phase a `phased` brain has reached (0 for any other brain).
+func current_phase() -> int:
+	return _phase_reached
 
 
 func _next_sequence() -> String:
@@ -126,4 +132,9 @@ func _next_phased(rng: RandomNumberGenerator, hp_ratio: float) -> String:
 	for i in phases.size():
 		if hp_ratio <= float(phases[i].get("hp_below", 1.0)):
 			chosen = i
+	# A sticky boss never goes back (the CEO: Golden Parachute heals him above
+	# half, and Hostile Takeover must not end there).
+	if bool(_config.get("sticky", false)):
+		chosen = maxi(chosen, _phase_reached)
+	_phase_reached = maxi(_phase_reached, chosen)
 	return _phase_brains[chosen].next_move(rng, hp_ratio)
