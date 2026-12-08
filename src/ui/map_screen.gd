@@ -85,6 +85,10 @@ func _build_floorplan() -> void:
 	add_child(curtains)
 	var plan := FloorplanMap.new()
 	add_child(plan)
+	# Act II: the lift doors stand either side and the plan shrinks to fit
+	# between them (`FloorplanMap._fit`).
+	if Game.run.act >= 2:
+		add_child(AccordionDoors.idle(true))
 	var path := MapGenerator.path_by_id(Db.content, Game.run.path_id)
 	# Each act's plan counts its own stops; Act II also needs the rooms taken.
 	var taken: Array[int] = []

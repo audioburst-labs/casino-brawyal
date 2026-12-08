@@ -76,8 +76,8 @@ static func casino_floor(texture_path := "res://assets/backgrounds/bg_casino_flo
 
 
 ## Act II's combat floor (build 1.35): the office after hours. The ceiling
-## panels hum, the monitors and the conference room glow; the stage curtain
-## overlay stays, because it is the game's frame, not the casino's.
+## panels hum, the monitors and the conference room glow; the folding lift
+## doors stand at the edges where the casino hangs its drapes.
 static func office_floor(texture_path := "res://assets/backgrounds/bg_office.png") -> LivingBackdrop:
 	var backdrop := LivingBackdrop.new()
 	backdrop._build(texture_path, {
@@ -96,7 +96,10 @@ static func office_floor(texture_path := "res://assets/backgrounds/bg_office.png
 		"haze_top": 0.55, "haze_amp": 0.001,
 		"rain": 0.0, "shimmer": 0.0, "beam_count": 0,
 		"vignette": 0.16,
-	}, true, false)
+	}, false, false)
+	# Act II has no drapes (designer, patch 1.33): the folding lift doors stand
+	# at the edges instead, parked thin and in shadow.
+	backdrop.add_child(AccordionDoors.idle(false))
 	return backdrop
 
 

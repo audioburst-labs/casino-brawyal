@@ -287,7 +287,11 @@ func _fit() -> void:
 	if _stage == null:
 		return
 	var view := get_viewport().get_visible_rect().size
-	var factor := minf(view.x / FloorplanLayout.STAGE.x, view.y / FloorplanLayout.STAGE.y)
+	# Act II: the lift doors are parked at both edges, so the plan fits between
+	# them (patch 1.33).
+	var margin := ElevatorRules.MAP_MARGIN * view.x if _act >= 2 else 0.0
+	var room := Vector2(view.x - 2.0 * margin, view.y)
+	var factor := minf(room.x / FloorplanLayout.STAGE.x, room.y / FloorplanLayout.STAGE.y)
 	_stage.scale = Vector2(factor, factor)
 	_stage.position = (view - FloorplanLayout.STAGE * factor) * 0.5
 

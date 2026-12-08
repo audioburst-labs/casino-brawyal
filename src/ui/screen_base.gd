@@ -36,6 +36,9 @@ func build_screen(title: String, background_path: String) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	add_child(_idle_curtains())
+	# The office's folding lift doors stand where the drapes would (patch 1.33).
+	if Game.run != null and Game.run.act >= 2:
+		add_child(AccordionDoors.idle(false))
 
 	var column := VBoxContainer.new()
 	column.anchor_left = 0.18
