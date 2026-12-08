@@ -1379,7 +1379,7 @@ func _play_events(events: Array[CombatEvent]) -> void:
 				Audio.play_sfx(&"sting_victory")
 				if run_mode:
 					await get_tree().create_timer(1.3).timeout
-					Game.combat_finished(true, sim.hero.hp, sim.pending_rewards)
+					Game.combat_finished(true, sim.hero.hp, sim.pending_rewards, sim.stats())
 			&"combat_lost":
 				_close_summary("lost")
 				_show_banner("DEFEAT")

@@ -64,7 +64,11 @@ func setup(args: Dictionary) -> void:
 		var relic := Rewards.random_unowned_relic(Db.content, Game.run, reward_rng)
 		if relic != &"":
 			Game.run.relic_ids.append(relic)
-			tiles.add_child(RewardTiles.relic_tile(relic, "Elite bonus relic"))
+			tiles.add_child(RewardTiles.relic_tile(relic, str(args.get("relic_label", "Elite bonus relic"))))
+	if AfterHours.raise_waiting(Game.run):
+		tiles.add_child(_raise_tile(reward_rng))
+	elif str(args.get("kpi", "")) == "write_up":
+		tiles.add_child(_write_up_tile())
 
 	var choices := Rewards.ability_choices(Db.content, Game.run, reward_rng)
 	if not choices.is_empty():
@@ -97,6 +101,48 @@ func setup(args: Dictionary) -> void:
 	hint.add_theme_font_size_override("font_size", 17)
 	hint.add_theme_color_override("font_color", palette.dim)
 	skip_box.add_child(hint)
+
+
+## Self-Assessment met (After Hours): the Raise, a relic or the coins.
+func _raise_tile(rng: RandomNumberGenerator) -> Control:
+	var palette := NeonPalette.current()
+	var tile := RewardTiles.tile(palette.money)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 8)
+	tile.add_child(box)
+	box.add_child(RewardTiles.caption("KPI met: a raise", palette.money))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var result := Label.new()
+	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.add_theme_font_size_override("font_size", 24)
+	for choice: Array in [["relic", "A Relic"], ["coins", "%d Coins" % int(Game.run.kpi.raise)]]:
+		var button := Button.new()
+		button.text = choice[1]
+		button.pressed.connect(func() -> void:
+			result.text = AfterHours.take_raise(Db.content, Game.run, choice[0], rng)
+			row.queue_free())
+		row.add_child(button)
+	box.add_child(result)
+	return tile
+
+
+## Self-Assessment missed: the Write-Up, already taken.
+func _write_up_tile() -> Control:
+	var palette := NeonPalette.current()
+	var tile := RewardTiles.tile(Color("ff5d8f"))
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	tile.add_child(box)
+	box.add_child(RewardTiles.caption("KPI missed: a write-up", Color("ff5d8f")))
+	var line := Label.new()
+	line.text = "Coins docked, -1 Strength next fight"
+	line.add_theme_color_override("font_color", palette.dim)
+	box.add_child(line)
+	return tile
 
 
 ## "Choose one ability" between two lit rules.

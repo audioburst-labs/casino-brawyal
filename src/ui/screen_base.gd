@@ -8,8 +8,14 @@ var content: VBoxContainer
 var _title_label: Label
 
 
+const OFFICE_BACKGROUND := "res://assets/backgrounds/bg_office.png"
+
+
 func build_screen(title: String, background_path: String) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Act II happens in the office (build 1.35): every run screen moves there.
+	if Game.run != null and Game.run.act >= 2 and ResourceLoader.exists(OFFICE_BACKGROUND):
+		background_path = OFFICE_BACKGROUND
 
 	var background := TextureRect.new()
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)

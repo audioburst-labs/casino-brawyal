@@ -82,6 +82,9 @@ static func _play_combat(db: ContentDB, run: RunState, rng: GameRng,
 		return false
 	run.hp = maxi(1, sim.hero.hp)
 	RunEffects.apply(sim.pending_rewards, db, run, rng.stream(&"rewards"))
+	if AfterHours.settle(run, sim.stats()) == "raise":
+		AfterHours.take_raise(db, run, ["relic", "coins"][choice_rng.randi_range(0, 1)],
+			rng.stream(&"rewards"))
 	if option.type == &"boss" and run.is_last_act():
 		return true
 	run.coins += Rewards.roll_coins(
@@ -146,9 +149,22 @@ static func _play_shop(db: ContentDB, run: RunState, rng: GameRng,
 
 
 ## After Hours (Act II's Casino): filled in with its games.
-static func _play_after_hours(_db: ContentDB, _run: RunState, _rng: GameRng,
-		_choice_rng: RandomNumberGenerator) -> void:
-	pass
+static func _play_after_hours(db: ContentDB, run: RunState, rng: GameRng,
+		choice_rng: RandomNumberGenerator) -> void:
+	match choice_rng.randi_range(0, 2):
+		0:
+			# Works while the deck is still mostly good hours, then clocks out.
+			var shift := AfterHours.Overtime.new(run.encounter_number())
+			while shift.can_work() and shift.hours < 3:
+				shift.work(rng.stream(&"rewards"))
+			shift.clock_out(run)
+		1:
+			for i in 3:
+				if AfterHours.pull(db, run, rng.stream(&"rewards")).is_empty():
+					break
+		_:
+			var kpis := AfterHours.KPIS
+			AfterHours.sign(run, str(kpis[choice_rng.randi_range(0, kpis.size() - 1)].id))
 
 
 ## One casino visit: the slot machine, the dice game or the relic hunt.

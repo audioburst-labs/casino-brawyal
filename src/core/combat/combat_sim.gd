@@ -93,6 +93,8 @@ var _first_moves: Dictionary = {}
 ## round: the Floor Manager's Quota and Audit read them on his turn.
 var hero_damage_this_round := 0
 var hero_block_this_round := 0
+var abilities_fired_this_combat := 0
+var _hero_start_hp := 0
 ## The run's coins, for the Head of Monetization (it takes them per hit).
 var coins_left := 0
 var _deaths_seen: Dictionary = {}
@@ -146,6 +148,7 @@ func _init(db: ContentDB, config: Dictionary) -> void:
 				_has_policy = not (config.get("spent_relics", []) as Array).has("signed_policy")
 
 	coins_left = int(config.get("coins", 0))
+	_hero_start_hp = hero.hp
 	for enemy_id in config.get("enemies", []):
 		_spawn_enemy(StringName(str(enemy_id)), false)
 	_apply_next_combat(config.get("next_combat", []))
@@ -824,6 +827,7 @@ func _fire_ability(ability: AbilityState) -> void:
 	ability.uses_this_round += 1
 	ability.uses_this_combat += 1
 	abilities_fired_this_round += 1
+	abilities_fired_this_combat += 1
 	if ability.def.is_mighty():
 		mighty_fired_this_combat += 1
 	if ability.def.exclusive:
@@ -1020,6 +1024,12 @@ func _check_hero_death() -> void:
 
 
 # ---- Act II (build 1.35) -------------------------------------------------
+
+
+## The fight in numbers, for Self-Assessment's KPI (After Hours).
+func stats() -> Dictionary:
+	return {"rounds": round_number, "abilities": abilities_fired_this_combat,
+		"hp_lost": maxi(0, _hero_start_hp - hero.hp)}
 
 
 ## A story's promise for this fight (Reply All, the Labelled Lunch), from the

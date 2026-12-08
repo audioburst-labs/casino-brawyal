@@ -290,7 +290,7 @@ func story_started_a_fight(bonus_rewards: Array) -> void:
 	_open_encounter({"type": &"combat"})
 
 
-func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
+func combat_finished(won: bool, hero_hp: int, pending_rewards: Array, stats := {}) -> void:
 	# A story's promise for "the next fight" is spent by this one, win or lose.
 	run.next_combat.clear()
 	if not won:
@@ -311,6 +311,8 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
 	run.bonus_rewards.clear()
 	RunEffects.apply(owed, Db.content, run, rng.stream(&"rewards"))
 	RunEffects.apply(pending_rewards, Db.content, run, rng.stream(&"rewards"))
+	# Self-Assessment (After Hours): the fight after signing settles the KPI.
+	var kpi := AfterHours.settle(run, stats)
 	var boss := run.last_visited() == &"boss"
 	if boss and run.is_last_act():
 		Telemetry.run_ended(_run_report("victory"))
@@ -322,6 +324,8 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
 			"gold_max": _combat_gold.y,
 			# An act boss and the Floor Manager pay a relic like an Elite (1.35).
 			"elite": run.last_visited() in [&"elite", &"boss", &"mid_boss"],
+			"kpi": kpi,
+			"relic_label": {&"boss": "Boss relic", &"mid_boss": "Floor Manager's relic"}.get(run.last_visited(), "Elite bonus relic"),
 		})
 		if boss:
 			# The act ends on this reward screen; `show_map` opens the next one.

@@ -16,6 +16,7 @@ const TRACKS := {
 	"combat_screen": &"combat",
 	"shop_screen": &"shop",
 	"casino_screen": &"shop",
+	"after_hours_screen": &"shop",
 	"story_screen": &"story",
 	"rest_screen": &"story",
 	"treasure_screen": &"story",
@@ -27,7 +28,7 @@ const TRACKS := {
 ## floor is heard. Not in combat (its own score) and not on the menu (rain).
 const AMBIENT_SCREENS := [
 	"map_screen", "reward_screen", "loadout_screen", "sticker_screen",
-	"shop_screen", "casino_screen",
+	"shop_screen", "casino_screen", "after_hours_screen",
 ]
 
 
