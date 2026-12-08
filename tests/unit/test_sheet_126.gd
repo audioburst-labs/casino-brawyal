@@ -361,6 +361,6 @@ func test_combat_coin_bands_follow_the_new_sheet() -> void:
 		assert_eq([int(lineup.gold_min), int(lineup.gold_max)], [90, 110], String(lineup.id))
 
 
-func test_the_boss_still_pays_nothing_until_act_two() -> void:
+func test_the_act_one_boss_pays_now_that_act_two_follows() -> void:
 	for lineup: Dictionary in _db.lineups_for_stage(ContentDB.BOSS_STAGE):
-		assert_eq([int(lineup.gold_min), int(lineup.gold_max)], [0, 0])
+		assert_eq([int(lineup.gold_min), int(lineup.gold_max)], [135, 165])

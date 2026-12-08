@@ -104,6 +104,14 @@ func new_run(seed_value: int = -1, skip_cinematic := false) -> void:
 	run.hp = hero.max_hp
 	for ability_id in hero.starting_abilities:
 		run.acquire_ability(ability_id)
+	apply_act_look()
+	# `CB_DEBUG_ACT=2` starts the run at the top of Act II (build 1.35): Act I is
+	# written into the history as walked, so the Encounter Value is 11.
+	var debug_act := OS.get_environment("CB_DEBUG_ACT").to_int()
+	if debug_act > 1:
+		_skip_to_act(debug_act)
+		show_map()
+		return
 	# Before the cinematic branch, or a skipped intro reports the run late.
 	Telemetry.run_started(run.run_uid, {
 		"seed": run.seed_value, "max_hp": run.max_hp,
@@ -120,6 +128,13 @@ var _cached_for_encounter := -1
 
 
 func show_map() -> void:
+	# The act's boss is down and its rewards taken: the next act starts here, with
+	# a full heal and a fresh path (designer, 1.35; no special transition yet).
+	if run.act_complete:
+		run.advance_act()
+		_cached_for_encounter = -1
+		apply_act_look()
+		Telemetry.record(&"act_started", {"act": run.act, "encounter": run.encounter_number()})
 	RunSave.save_run(run)
 	goto_screen("res://scenes/screens/map_screen.tscn")
 
@@ -129,6 +144,7 @@ func continue_run() -> bool:
 	if loaded == null:
 		return false
 	run = loaded
+	apply_act_look()
 	if run.run_uid == "":
 		run.run_uid = TelemetryIds.uuid4()   # a save from before 0.115
 	Telemetry.set_run(run.run_uid)
@@ -180,6 +196,7 @@ func choose_encounter(option: Dictionary) -> void:
 	Telemetry.record(&"encounter_chosen", {
 		"chose": String(option.type), "offered": offered,
 		"encounter": run.encounter_number(), "path": String(run.path_id),
+		"act": run.act,
 	})
 	# Doc "Tutorial": it keeps appearing "until the player beats the Bouncer,
 	# moving forward to the reward screen for winning the encounter, and choosing
@@ -189,7 +206,7 @@ func choose_encounter(option: Dictionary) -> void:
 		if Telemetry.settings != null:
 			Telemetry.settings.tutorial_completed = true
 			Telemetry.settings.save(Telemetry.SETTINGS_PATH)
-	run.record_visit(option.type)
+	run.record_visit(option.type, int(option.get("slot", -1)))
 	# Remembered until the encounter is finished or banked, so a save taken
 	# mid-encounter resumes it rather than skipping it (0.0.111).
 	run.pending_encounter = {"type": String(option.type)}
@@ -205,7 +222,7 @@ func choose_encounter(option: Dictionary) -> void:
 ## so a resumed run gets the very same encounter back.
 func _open_encounter(option: Dictionary) -> void:
 	match option.type:
-		&"combat", &"elite", &"boss":
+		&"combat", &"elite", &"boss", &"mid_boss":
 			run.process_trash()  # the trash slot empties when combat begins
 			_start_combat(option)
 		&"story":
@@ -220,6 +237,8 @@ func _open_encounter(option: Dictionary) -> void:
 			goto_screen("res://scenes/screens/treasure_screen.tscn")
 		&"casino":
 			goto_screen("res://scenes/screens/casino_screen.tscn")
+		&"after_hours":
+			goto_screen("res://scenes/screens/after_hours_screen.tscn")
 		&"shop":
 			goto_screen("res://scenes/screens/shop_screen.tscn")
 		_:
@@ -272,6 +291,8 @@ func story_started_a_fight(bonus_rewards: Array) -> void:
 
 
 func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
+	# A story's promise for "the next fight" is spent by this one, win or lose.
+	run.next_combat.clear()
 	if not won:
 		# A staged prize dies with the fight it was staked on.
 		run.bonus_rewards.clear()
@@ -290,7 +311,8 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
 	run.bonus_rewards.clear()
 	RunEffects.apply(owed, Db.content, run, rng.stream(&"rewards"))
 	RunEffects.apply(pending_rewards, Db.content, run, rng.stream(&"rewards"))
-	if run.last_visited() == &"boss":
+	var boss := run.last_visited() == &"boss"
+	if boss and run.is_last_act():
 		Telemetry.run_ended(_run_report("victory"))
 		RunSave.clear()
 		goto_screen("res://scenes/screens/victory_screen.tscn")
@@ -298,8 +320,12 @@ func combat_finished(won: bool, hero_hp: int, pending_rewards: Array) -> void:
 		goto_screen("res://scenes/screens/reward_screen.tscn", {
 			"gold_min": _combat_gold.x,
 			"gold_max": _combat_gold.y,
-			"elite": run.last_visited() == &"elite",
+			# An act boss and the Floor Manager pay a relic like an Elite (1.35).
+			"elite": run.last_visited() in [&"elite", &"boss", &"mid_boss"],
 		})
+		if boss:
+			# The act ends on this reward screen; `show_map` opens the next one.
+			run.act_complete = true
 
 
 ## Does this run's first fight become the tutorial? Always when the title
@@ -338,7 +364,7 @@ func _start_combat(option: Dictionary) -> void:
 	# run, so the factory needs to know this one before the next Elite node.
 	run.record_lineup(StringName(str(config.lineup)))
 	config["run_mode"] = true
-	if option.type == &"boss":
+	if option.type in [&"boss", &"mid_boss"]:
 		config["music"] = "boss"           # read by goto_screen, ignored by the sim
 	_combat_gold = Vector2i(int(config.gold_min), int(config.gold_max))
 	var start := func() -> void:
@@ -393,6 +419,7 @@ func _run_report(outcome: String) -> Dictionary:
 		"outcome": outcome,
 		"seed": run.seed_value,
 		"path_id": String(run.path_id),
+		"act": run.act,
 		"final_encounter": run.encounter_number(),
 		"final_hp": run.hp,
 		"max_hp": run.max_hp,
@@ -405,8 +432,35 @@ func _run_report(outcome: String) -> Dictionary:
 	}
 
 
+## The neon palette of the act the run is in (casino, then the office).
+func apply_act_look() -> void:
+	var act := run.act if run != null else 1
+	NeonPalette.set_act(ACT_PALETTES[clampi(act, 1, ACT_PALETTES.size()) - 1])
+	NeonTheme.apply_project()
+
+
+const ACT_PALETTES: Array[StringName] = [&"casino", &"office"]
+
+
+## Debug only: walk the history through the acts before `act` so the run
+## stands at the first stop of that act with Encounter Value counting on.
+func _skip_to_act(act: int) -> void:
+	while run.act < act:
+		for index in RunState.ACT_LENGTH:
+			run.record_visit(&"boss" if index == RunState.ACT_LENGTH - 1 else &"combat")
+		run.act_complete = true
+		run.coins += 150
+		run.advance_act()
+	apply_act_look()
+
+
 func _pick_story_event() -> StringName:
-	var all_ids := Db.content.all_story_event_ids()
+	# Each act offers only its own stories, and a story may close after a stop
+	# (the Elevator, up to #7 of Act II).
+	var stop := run.current_stop()
+	var all_ids := Db.content.all_story_event_ids(run.act).filter(func(id: StringName) -> bool:
+		var limit := Db.content.get_story_event(id).max_stop
+		return limit <= 0 or stop <= limit)
 	var settings := Telemetry.settings
 	var ever: Array = settings.seen_stories if settings != null else []
 	var picked := StoryPicker.pick(all_ids, run.seen_events, ever, rng.stream(&"map"))

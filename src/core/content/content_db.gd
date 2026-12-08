@@ -27,10 +27,25 @@ const KNOWN_OPS: Array[String] = [
 ]
 ## Enemy passives (sheet v0.120). These names live in their own namespace —
 ## `bust` is also an ABILITY id, and the two never meet.
-const KNOWN_PASSIVES: Array[String] = ["bust", "break", "loan"]
+const KNOWN_PASSIVES: Array[String] = [
+	"bust", "break", "loan",
+	# Act II (sheet, build 1.35):
+	"split",              # Dedicated Employee: "Wake Up! When I die, I split."
+	"work_addiction",     # Scared Employee: combines with a living Workstation, else flees
+	"cursed_slot",        # The Prototype: a raffled suit hurts when placed, and picks its move
+	"eager_to_please",    # Unpaid Intern: allies gain Strength when it dies
+	"red_tape",           # Compliance Auditor: every Nth ability played, Absorb
+	"reliant",            # Team Manager: takes damage when an ally dies
+	"layoffs",            # HR Director: an ability is Laid Off every few rounds
+	"scope_creep",        # Project Manager: adds Tickets, Strength per living Ticket
+	"microtransactions",  # Head of Monetization: every hit takes coins and heals it
+	"delegate",           # Floor Manager: Strength when an ally dies
+	"shareholder_value",  # The CEO: Sturdy when an ally dies, a second phase at half
+]
 ## Encounter types a Path may offer, and how many encounters a run has.
 const KNOWN_ENCOUNTER_TYPES: Array[String] = [
-	"combat", "elite", "boss", "story", "rest", "treasure", "casino", "shop"]
+	"combat", "elite", "boss", "story", "rest", "treasure", "casino", "shop",
+	"after_hours", "mid_boss"]
 const PATH_LENGTH := 10
 ## Conditions a loan can carry before it may be offered (sheet v0.122).
 const KNOWN_LOAN_REQUIREMENTS: Array[String] = ["", "wounded"]
@@ -39,6 +54,12 @@ const KNOWN_LOAN_REQUIREMENTS: Array[String] = ["", "wounded"]
 const KNOWN_INTENT_KEYS: Array[String] = [
 	"instances", "per_hit", "debuffs", "self_status", "summon", "heal_allies",
 	"ally_attack_again", "self_heal", "self_block", "gift_chips", "absorb",
+	# Act II (build 1.35):
+	"self_damage",   # Dedicated Employee: "Take 3 damage."
+	"combine",       # Scared Employee: {"with", "into"} merge with a partner into a new unit
+	"flee",          # Scared Employee: leave the fight
+	"quota",         # Floor Manager: {"need", "penalty"} damage Ace must deal this turn
+	"audit",         # Floor Manager: {"need", "penalty"} Block Ace must gain this turn
 ]
 const KNOWN_CONDITIONS: Array[String] = [
 	"no_enemy_marked", "enemy_marked", "solo_ability_this_round", "spin_has_triple",
@@ -75,6 +96,7 @@ var _lineups: Array[Dictionary] = []
 var _loans: Dictionary = {}
 var _paths: Array[Dictionary] = []
 var _story_events: Dictionary = {}
+var _graphs: Dictionary = {}
 var _keywords: Dictionary = {}
 
 
@@ -87,6 +109,9 @@ func load_all(root: String) -> bool:
 	_relics.clear()
 	_lineups.clear()
 	_story_events.clear()
+	_paths.clear()
+	_loans.clear()
+	_graphs.clear()
 	_keywords.clear()
 
 	var docs: Array[Dictionary] = []
@@ -129,8 +154,12 @@ func load_all(root: String) -> bool:
 			"paths":
 				for item: Dictionary in doc.get("items", []):
 					_parse_path(item)
+			"floor_graphs":
+				for item: Dictionary in doc.get("items", []):
+					_parse_graph(item)
 
 	_validate_summons()
+	_validate_path_graphs()
 	return errors.is_empty()
 
 
@@ -170,15 +199,23 @@ func all_relic_ids() -> Array:
 	return _relics.keys()
 
 
-func lineups_for_stage(stage: int) -> Array[Dictionary]:
+func lineups_for_stage(stage: int, act: int = 1) -> Array[Dictionary]:
 	return _lineups.filter(func(l: Dictionary) -> bool:
-		return int(l.stage) == stage and not bool(l.get("elite", false)))
+		return (int(l.act) == act and int(l.stage) == stage
+			and not bool(l.get("elite", false)) and not bool(l.get("mid_boss", false))))
 
 
 ## Doc v0.120: an Elite is a fight against a mini-boss, drawn from its own
 ## pool rather than from the encounter's stage (patch 0.22).
-func elite_lineups() -> Array[Dictionary]:
-	return _lineups.filter(func(l: Dictionary) -> bool: return bool(l.get("elite", false)))
+func elite_lineups(act: int = 1) -> Array[Dictionary]:
+	return _lineups.filter(func(l: Dictionary) -> bool:
+		return int(l.act) == act and bool(l.get("elite", false)))
+
+
+## Act II's mid-floor fight (the Floor Manager), stop 5 of every route.
+func mid_boss_lineups(act: int = 2) -> Array[Dictionary]:
+	return _lineups.filter(func(l: Dictionary) -> bool:
+		return int(l.act) == act and bool(l.get("mid_boss", false)))
 
 
 func get_loan(id: StringName) -> Defs.LoanDef:
@@ -198,12 +235,22 @@ func all_status_ids() -> Array:
 	return _statuses.keys()
 
 
-## The doc's six Paths (patch 0.114), in sheet order.
-func all_paths() -> Array[Dictionary]:
-	return _paths
+## The doc's six Paths (patch 0.114), in sheet order, for one act.
+func all_paths(act: int = 1) -> Array[Dictionary]:
+	return _paths.filter(func(p: Dictionary) -> bool: return int(p.act) == act)
 
 
-func all_lineups() -> Array[Dictionary]:
+## A floor's rooms and corridors (Act II, build 1.35), or {}.
+func get_graph(id: StringName) -> Dictionary:
+	return _graphs.get(id, {})
+
+
+func all_lineups(act: int = 1) -> Array[Dictionary]:
+	return _lineups.filter(func(l: Dictionary) -> bool: return int(l.act) == act)
+
+
+## Every lineup of every act (a pinned, resumed fight is looked up here).
+func every_lineup() -> Array[Dictionary]:
 	return _lineups
 
 
@@ -211,8 +258,9 @@ func get_story_event(id: StringName) -> Defs.StoryEventDef:
 	return _story_events.get(id)
 
 
-func all_story_event_ids() -> Array:
-	return _story_events.keys()
+func all_story_event_ids(act: int = 1) -> Array:
+	return _story_events.keys().filter(func(id: StringName) -> bool:
+		return (_story_events[id] as Defs.StoryEventDef).act == act)
 
 
 func _scan_dir(path: String, docs: Array[Dictionary]) -> void:
@@ -494,11 +542,59 @@ func _parse_path(item: Dictionary) -> void:
 		if offered.is_empty():
 			errors.append("path %s: encounter %d offers nothing" % [id, index + 1])
 		encounters.append(offered)
-	_paths.append({"id": id, "encounters": encounters})
+	_paths.append({"id": id, "encounters": encounters,
+		"act": int(item.get("act", 1)), "graph": StringName(str(item.get("graph", "")))})
 
 
 ## One loan offer (doc "Loan"): a reward now, a penalty in `turns` turns.
 ## Both effect lists go through the same linter as any other op array.
+## A floor's rooms (`slots`: the slot names at each stop, top to bottom) and its
+## corridors (`links[stop - 1][room]`: the rooms of the NEXT stop that room
+## opens onto). Act II's map is a graph, not a pair per stop (build 1.35).
+func _parse_graph(item: Dictionary) -> void:
+	var id := StringName(str(item.get("id", "")))
+	if id == &"":
+		errors.append("floor graph with missing id")
+		return
+	var slots: Array = item.get("slots", [])
+	var links: Array = item.get("links", [])
+	if links.size() != slots.size() - 1:
+		errors.append("floor graph %s: %d link rows for %d stops" % [id, links.size(), slots.size()])
+	for stop in mini(links.size(), slots.size() - 1):
+		var row: Array = links[stop]
+		if row.size() != (slots[stop] as Array).size():
+			errors.append("floor graph %s: stop %d links %d rooms, has %d"
+				% [id, stop + 1, row.size(), (slots[stop] as Array).size()])
+		for exits: Array in row:
+			for to: Variant in exits:
+				if int(to) < 0 or int(to) >= (slots[stop + 1] as Array).size():
+					errors.append("floor graph %s: stop %d links to missing room %d" % [id, stop + 1, int(to)])
+	var int_links: Array = []
+	for row: Array in links:
+		var int_row: Array = []
+		for exits: Array in row:
+			int_row.append(exits.map(func(to: Variant) -> int: return int(to)))
+		int_links.append(int_row)
+	_graphs[id] = {"id": id, "slots": slots, "links": int_links}
+
+
+## A path on a graph must put exactly one room in every slot of every stop.
+func _validate_path_graphs() -> void:
+	for path: Dictionary in _paths:
+		var graph_id: StringName = path.get("graph", &"")
+		if graph_id == &"":
+			continue
+		if not _graphs.has(graph_id):
+			errors.append("path %s: unknown floor graph '%s'" % [path.id, graph_id])
+			continue
+		var slots: Array = _graphs[graph_id].slots
+		var steps: Array = path.encounters
+		for stop in mini(steps.size(), slots.size()):
+			if (steps[stop] as Array).size() != (slots[stop] as Array).size():
+				errors.append("path %s: stop %d has %d rooms, the floor has %d"
+					% [path.id, stop + 1, (steps[stop] as Array).size(), (slots[stop] as Array).size()])
+
+
 func _parse_loan(item: Dictionary) -> void:
 	var loan := Defs.LoanDef.new()
 	loan.id = StringName(str(item.get("id", "")))
@@ -542,6 +638,8 @@ func _parse_lineup(item: Dictionary) -> void:
 	_lineups.append({
 		"id": StringName(str(item.get("id", ""))),
 		"stage": int(item.get("stage", 1)),
+		"act": int(item.get("act", 1)),
+		"mid_boss": bool(item.get("mid_boss", false)),
 		"elite": bool(item.get("elite", false)),
 		"enemies": enemies,
 		"gold_min": int(item.get("gold_min", 0)),
@@ -558,6 +656,8 @@ func _parse_story_event(item: Dictionary) -> void:
 	event.title = item.get("title", "")
 	event.description = item.get("description", "")
 	event.image = item.get("image", "")
+	event.act = int(item.get("act", 1))
+	event.max_stop = int(item.get("max_stop", 0))
 	for choice: Dictionary in item.get("choices", []):
 		if not choice.has("label"):
 			errors.append("event %s: choice missing label" % event.id)

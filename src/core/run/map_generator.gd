@@ -20,7 +20,7 @@ extends RefCounted
 ## time it asks for options, so an in-flight save keeps working.
 static func path_for(db: ContentDB, run: RunState,
 		rng: RandomNumberGenerator, recent: Array = []) -> Dictionary:
-	var paths := db.all_paths()
+	var paths := db.all_paths(run.act)
 	if paths.is_empty():
 		return {}
 	if run.path_id != &"":
@@ -39,12 +39,14 @@ static func path_for(db: ContentDB, run: RunState,
 
 static func next_options(db: ContentDB, run: RunState,
 		rng: RandomNumberGenerator, recent: Array = []) -> Array[Dictionary]:
-	var encounter := run.encounter_number()
+	var encounter := run.stop()
 	var path := path_for(db, run, rng, recent)
 	var options: Array[Dictionary] = []
 	var types := _types_at(path, encounter)
-	for type: StringName in types:
-		options.append({"type": type})
+	var open := open_rooms(db, path, run, encounter)
+	for slot in types.size():
+		if open.is_empty() or open.has(slot):
+			options.append({"type": types[slot], "slot": slot})
 	if options.is_empty():
 		# No path data at all: the run still has to be playable, so fall back
 		# to the two fixed encounters and plain combat in between.
@@ -65,10 +67,40 @@ static func pair_at(path: Dictionary, stop: int) -> Array[StringName]:
 
 ## The path with this id, or an empty one.
 static func path_by_id(db: ContentDB, id: StringName) -> Dictionary:
-	for path: Dictionary in db.all_paths():
-		if StringName(str(path.id)) == id:
-			return path
+	for act in range(1, RunState.LAST_ACT + 1):
+		for path: Dictionary in db.all_paths(act):
+			if StringName(str(path.id)) == id:
+				return path
 	return {}
+
+
+## The rooms of `stop` a corridor reaches from the room taken at the stop before
+## (Act II's floor, build 1.35), as slot indices. Empty means every room is
+## open: a path with no graph (Act I), the first stop, or a history that cannot
+## say which room was taken.
+static func open_rooms(db: ContentDB, path: Dictionary, run: RunState, stop: int) -> Array:
+	var graph := db.get_graph(StringName(str(path.get("graph", ""))))
+	if graph.is_empty() or stop <= 1:
+		return []
+	var links: Array = graph.links
+	if stop - 2 >= links.size():
+		return []
+	var taken := room_taken(path, run, stop - 1)
+	var row: Array = links[stop - 2]
+	if taken < 0 or taken >= row.size():
+		return []
+	return row[taken]
+
+
+## The slot taken at `stop` of the current act, or -1. The run records it; an
+## older history is read by type, which a stop never repeats.
+static func room_taken(path: Dictionary, run: RunState, stop: int) -> int:
+	var index := RunState.ACT_LENGTH * (run.act - 1) + stop - 1
+	if index < 0 or index >= run.history.size():
+		return -1
+	if index < run.rooms.size() and run.rooms[index] >= 0:
+		return run.rooms[index]
+	return _types_at(path, stop).find(run.history[index])
 
 
 ## The encounter types offered at `encounter` (1-based) on `path`.

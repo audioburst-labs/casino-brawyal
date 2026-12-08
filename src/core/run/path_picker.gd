@@ -33,6 +33,20 @@ static func remember(recent: Array, picked: StringName) -> Array[String]:
 	for id: Variant in recent:
 		out.append(str(id))
 	out.append(String(picked))
-	while out.size() > COOLDOWN_RUNS:
-		out.remove_at(0)
+	# Each act keeps its own cooldown (build 1.35): an Act II path must not push
+	# an Act I path out of the memory.
+	var act := act_of(picked)
+	while out.filter(func(id: String) -> bool: return act_of(id) == act).size() > COOLDOWN_RUNS:
+		for index in out.size():
+			if act_of(out[index]) == act:
+				out.remove_at(index)
+				break
 	return out
+
+
+## "act2_path_3" is Act II; anything without an "actN_" prefix is Act I.
+static func act_of(id: Variant) -> int:
+	var text := str(id)
+	if text.begins_with("act") and text.find("_") > 3:
+		return maxi(1, int(text.substr(3, text.find("_") - 3)))
+	return 1

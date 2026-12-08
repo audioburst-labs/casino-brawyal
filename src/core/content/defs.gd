@@ -98,6 +98,8 @@ class StoryEventDef:
 	var title: String
 	var description: String
 	var image: String                         # res:// path to the illustration
+	var act := 1                              # which act offers it (build 1.35)
+	var max_stop := 0                         # offered only up to this stop of the act, 0 = always
 	var choices: Array[Dictionary] = []       # {label, summary, effects: [...]}
 
 

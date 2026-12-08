@@ -19,14 +19,23 @@ static func stage_for_encounter(encounter: int) -> int:
 
 static func combat_config(db: ContentDB, run: RunState,
 		rng: RandomNumberGenerator, option: Dictionary) -> Dictionary:
+	# Encounter Value runs on across acts (11 to 20 in Act II, designer 1.35);
+	# the lineup ladder is counted inside the act.
 	var encounter := run.history.size()
-	var lineup_stage := stage_for_encounter(encounter)
+	var lineup_stage := stage_for_encounter(run.current_stop())
 	var hp_mult := 1.0
 	var dmg_mult := 1.0
 	if option.type == &"boss":
 		lineup_stage = ContentDB.BOSS_STAGE
-	var lineups := db.elite_lineups() if option.type == &"elite" \
-		else db.lineups_for_stage(lineup_stage)
+	var lineups: Array[Dictionary]
+	if option.type == &"elite":
+		lineups = db.elite_lineups(run.act)
+	elif option.type == &"mid_boss":
+		lineups = db.mid_boss_lineups(run.act)
+	else:
+		lineups = db.lineups_for_stage(lineup_stage, run.act)
+	if lineups.is_empty():
+		lineups = db.lineups_for_stage(lineup_stage)
 	# An Elite is fought at most once per run (designer, 0.117): a second Elite
 	# node draws from what is left. Ordinary fights follow the same rule (1.24:
 	# two encounters share a stage, so the same fight came up twice running).
@@ -41,7 +50,7 @@ static func combat_config(db: ContentDB, run: RunState,
 	# same fight comes back rather than a fresh roll.
 	var pinned := StringName(str(option.get("lineup", "")))
 	if pinned != &"":
-		for candidate: Dictionary in db.all_lineups():
+		for candidate: Dictionary in db.every_lineup():
 			if candidate.id == pinned:
 				lineup = candidate
 				break
@@ -66,4 +75,8 @@ static func combat_config(db: ContentDB, run: RunState,
 		"spent_relics": run.spent_relics,
 		"gold_min": lineup.gold_min,
 		"gold_max": lineup.gold_max,
+		"act": run.act,
+		# A story's promise for the next fight (Reply All, the Labelled Lunch):
+		# cleared by the caller when the fight ends, so a resume keeps it.
+		"next_combat": run.next_combat.duplicate(true),
 	}

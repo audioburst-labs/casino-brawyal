@@ -16,14 +16,23 @@ static func play(db: ContentDB, seed_value: int) -> Dictionary:
 		run.acquire_ability(ability_id)
 
 	var choice_rng := rng.stream(&"bot")
-	while run.encounter_number() <= 10:
+	# Both acts (build 1.35): the Act I boss heals Ace and opens Act II, and only
+	# the last act's boss wins the run.
+	while run.stop() <= RunState.ACT_LENGTH:
 		var options := MapGenerator.next_options(db, run, rng.stream(&"map"))
 		var option: Dictionary = options[choice_rng.randi_range(0, options.size() - 1)]
-		run.record_visit(option.type)
+		run.record_visit(option.type, int(option.get("slot", -1)))
 		match option.type:
-			&"combat", &"elite", &"boss":
+			&"combat", &"elite", &"boss", &"mid_boss":
 				if not _play_combat(db, run, rng, option, choice_rng):
 					return _result(run, false)
+				if option.type == &"boss":
+					if run.is_last_act():
+						return _result(run, true)
+					run.act_complete = true
+					run.advance_act()
+			&"after_hours":
+				_play_after_hours(db, run, rng, choice_rng)
 			&"story":
 				_play_story(db, run, rng, choice_rng)
 			&"rest":
@@ -47,6 +56,7 @@ static func _result(run: RunState, won: bool) -> Dictionary:
 		"finished": true,
 		"won": won,
 		"encounters": run.history.size(),
+		"act": run.act,
 		"coins": run.coins,
 		"hp": run.hp,
 	}
@@ -61,6 +71,7 @@ static func _play_combat(db: ContentDB, run: RunState, rng: GameRng,
 	run.record_lineup(StringName(str(config.lineup)))
 	var sim := CombatSim.new(db, config)
 	var won := GreedyBot.play_combat(sim)
+	run.next_combat.clear()
 	# A loan's coins landed during the fight, won or lost (0.117); the
 	# presenter applies them as they happen, the bot applies them here.
 	RunEffects.apply(sim.run_ops, db, run, rng.stream(&"rewards"))
@@ -71,16 +82,17 @@ static func _play_combat(db: ContentDB, run: RunState, rng: GameRng,
 		return false
 	run.hp = maxi(1, sim.hero.hp)
 	RunEffects.apply(sim.pending_rewards, db, run, rng.stream(&"rewards"))
-	if option.type != &"boss":
-		run.coins += Rewards.roll_coins(
-			int(config.gold_min), int(config.gold_max), rng.stream(&"rewards"))
-		var choices := Rewards.ability_choices(db, run, rng.stream(&"rewards"))
-		if not choices.is_empty():
-			run.acquire_ability(choices[choice_rng.randi_range(0, choices.size() - 1)])
-		if option.type == &"elite":
-			var relic := Rewards.random_unowned_relic(db, run, rng.stream(&"rewards"))
-			if relic != &"":
-				run.relic_ids.append(relic)
+	if option.type == &"boss" and run.is_last_act():
+		return true
+	run.coins += Rewards.roll_coins(
+		int(config.gold_min), int(config.gold_max), rng.stream(&"rewards"))
+	var choices := Rewards.ability_choices(db, run, rng.stream(&"rewards"))
+	if not choices.is_empty():
+		run.acquire_ability(choices[choice_rng.randi_range(0, choices.size() - 1)])
+	if option.type in [&"elite", &"boss", &"mid_boss"]:
+		var relic := Rewards.random_unowned_relic(db, run, rng.stream(&"rewards"))
+		if relic != &"":
+			run.relic_ids.append(relic)
 	return true
 
 
@@ -101,7 +113,7 @@ static func _equip_best(db: ContentDB, run: RunState) -> void:
 
 static func _play_story(db: ContentDB, run: RunState, rng: GameRng,
 		choice_rng: RandomNumberGenerator) -> void:
-	var ids := db.all_story_event_ids()
+	var ids := db.all_story_event_ids(run.act)
 	var event := db.get_story_event(ids[choice_rng.randi_range(0, ids.size() - 1)])
 	var choice: Dictionary = event.choices[choice_rng.randi_range(0, event.choices.size() - 1)]
 	RunEffects.apply(choice.get("effects", []), db, run, rng.stream(&"rewards"))
@@ -131,6 +143,12 @@ static func _play_shop(db: ContentDB, run: RunState, rng: GameRng,
 			var slot_index := choice_rng.randi_range(0,
 				machine.reels[reel_index].symbols.size() - 1)
 			machine.apply_sticker(reel_index, slot_index, &"spade")
+
+
+## After Hours (Act II's Casino): filled in with its games.
+static func _play_after_hours(_db: ContentDB, _run: RunState, _rng: GameRng,
+		_choice_rng: RandomNumberGenerator) -> void:
+	pass
 
 
 ## One casino visit: the slot machine, the dice game or the relic hunt.

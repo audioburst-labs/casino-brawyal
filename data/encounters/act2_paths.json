@@ -1,0 +1,107 @@
+{
+  "type": "paths",
+  "items": [
+    {
+      "id": "act2_path_1",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["combat", "shop"],
+        ["rest", "combat"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["shop", "combat", "rest"],
+        ["treasure", "after_hours"],
+        ["elite", "combat"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    },
+    {
+      "id": "act2_path_2",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["combat", "shop"],
+        ["combat", "rest"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["story", "combat", "elite"],
+        ["shop", "rest"],
+        ["treasure", "after_hours"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    },
+    {
+      "id": "act2_path_3",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["shop", "combat"],
+        ["combat", "rest"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["combat", "after_hours", "shop"],
+        ["rest", "treasure"],
+        ["elite", "combat"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    },
+    {
+      "id": "act2_path_4",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["combat", "after_hours"],
+        ["shop", "rest"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["rest", "combat", "elite"],
+        ["story", "shop"],
+        ["combat", "treasure"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    },
+    {
+      "id": "act2_path_5",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["shop", "combat"],
+        ["rest", "after_hours"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["shop", "rest", "combat"],
+        ["combat", "treasure"],
+        ["elite", "combat"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    },
+    {
+      "id": "act2_path_6",
+      "act": 2,
+      "graph": "act2_floor",
+      "encounters": [
+        ["combat"],
+        ["combat", "shop"],
+        ["story", "rest"],
+        ["elite", "combat"],
+        ["mid_boss"],
+        ["treasure", "combat", "elite"],
+        ["rest", "shop"],
+        ["after_hours", "combat"],
+        ["shop", "rest"],
+        ["boss"]
+      ]
+    }
+  ]
+}

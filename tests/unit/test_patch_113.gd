@@ -229,7 +229,7 @@ func test_gold_matches_the_sheets_band_for_each_stage() -> void:
 		if bool(lineup.elite):
 			assert_eq(band, [90, 110], String(lineup.id))
 		elif int(lineup.stage) == 6:
-			assert_eq(band, [0, 0], "the boss pays none until Act II lands")
+			assert_eq(band, [135, 165], "the boss pays the sheet's Act I band now that Act II follows")
 		else:
 			assert_eq(band, SHEET_STAGE_GOLD.get(int(lineup.stage), []),
 				String(lineup.id))

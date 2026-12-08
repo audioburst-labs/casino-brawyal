@@ -10,6 +10,14 @@ extends RefCounted
 
 const REEL_BASE_PRICE := 100
 const REEL_PRICE_STEP := 100
+## Act II prices (designer, 1.35: "lets try 1.5X and see"): the reel, relics and
+## abilities. Stickers already climb with the Encounter Value, which runs on.
+const ACT_PRICE_MULT: Array[float] = [1.0, 1.5]
+
+
+static func act_price(run: RunState, base: int) -> int:
+	var mult: float = ACT_PRICE_MULT[clampi(run.act, 1, ACT_PRICE_MULT.size()) - 1]
+	return int(round(base * mult))
 
 
 ## The Extra Reel's current price and availability, on its own — buying one
@@ -17,7 +25,7 @@ const REEL_PRICE_STEP := 100
 static func reel_offer(run: RunState) -> Dictionary:
 	var reels_bought := run.machine.reels.size() - SlotMachine.START_REELS
 	return {
-		"price": REEL_BASE_PRICE + REEL_PRICE_STEP * reels_bought,
+		"price": act_price(run, REEL_BASE_PRICE + REEL_PRICE_STEP * reels_bought),
 		"available": run.machine.reels.size() < SlotMachine.MAX_REELS,
 	}
 
@@ -44,7 +52,7 @@ static func generate(db: ContentDB, run: RunState, rng: RandomNumberGenerator) -
 		var relic := db.get_relic(relic_pool[index])
 		stock.relics.append({
 			"id": relic.id,
-			"price": rng.randi_range(relic.price_min, relic.price_max),
+			"price": act_price(run, rng.randi_range(relic.price_min, relic.price_max)),
 		})
 		relic_pool.remove_at(index)
 
@@ -57,7 +65,7 @@ static func generate(db: ContentDB, run: RunState, rng: RandomNumberGenerator) -
 		var id: StringName = ability_pool[index]
 		stock.abilities.append({
 			"id": id,
-			"price": rng.randi_range(40, 60),
+			"price": act_price(run, rng.randi_range(40, 60)),
 			"upgrade": run.ability_ids.has(id),
 			"tier": run.ability_tier(id),
 		})

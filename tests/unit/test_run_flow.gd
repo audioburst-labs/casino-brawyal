@@ -81,7 +81,7 @@ func test_map_options_are_cached_per_encounter() -> void:
 	assert_eq(first, second, "detours must not re-roll the offered pair")
 
 
-func test_boss_victory_leads_to_victory_screen() -> void:
+func test_the_act_one_boss_leads_to_a_reward_and_then_act_two() -> void:
 	Game.new_run(111)
 	await wait_physics_frames(2)
 	for i in 8:
@@ -91,6 +91,24 @@ func test_boss_victory_leads_to_victory_screen() -> void:
 	var screen := _current_screen()
 	assert_eq(screen.name, "CombatScreen")
 	assert_eq(screen.sim.enemies[0].def_id, &"mr_moneybags")
+	Game.combat_finished(true, 30, [])
+	await wait_physics_frames(2)
+	assert_eq(_current_screen().name, "RewardScreen", "Act I ends on its winnings")
+	Game.show_map()
+	await wait_physics_frames(2)
+	assert_eq(Game.run.act, 2)
+	assert_eq(Game.run.hp, Game.run.max_hp, "a full heal into Act II")
+	assert_eq(Game.run.encounter_number(), 11)
+
+
+func test_the_last_act_boss_leads_to_the_victory_screen() -> void:
+	Game.new_run(111)
+	await wait_physics_frames(2)
+	Game.run.act = RunState.LAST_ACT
+	for i in 8:
+		Game.run.record_visit(&"combat")
+	Game.choose_encounter({"type": &"boss"})
+	await wait_physics_frames(2)
 	Game.combat_finished(true, 30, [])
 	await wait_physics_frames(2)
 	assert_eq(_current_screen().name, "VictoryScreen")

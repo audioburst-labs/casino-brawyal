@@ -1,0 +1,31 @@
+{
+  "type": "floor_graphs",
+  "items": [
+    {
+      "id": "act2_floor",
+      "slots": [
+        ["mid"],
+        ["top", "bottom"],
+        ["top", "bottom"],
+        ["top", "bottom"],
+        ["mid"],
+        ["top", "mid", "bottom"],
+        ["top", "bottom"],
+        ["top", "bottom"],
+        ["top", "bottom"],
+        ["mid"]
+      ],
+      "links": [
+        [[0, 1]],
+        [[0, 1], [0, 1]],
+        [[0, 1], [1]],
+        [[0], [0]],
+        [[0, 1, 2]],
+        [[0], [0, 1], [1]],
+        [[0, 1], [1]],
+        [[0, 1], [0, 1]],
+        [[0], [0]]
+      ]
+    }
+  ]
+}

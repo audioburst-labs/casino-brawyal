@@ -9,6 +9,32 @@ extends RefCounted
 ## — an owned ability is either in the battle line or on its way out.
 
 const EQUIP_CAP := 6
+## Every act is ten encounters long; the run is LAST_ACT acts (Act II, build 1.35).
+const ACT_LENGTH := 10
+const LAST_ACT := 2
+
+## Which act the run is in (build 1.35). `history` and `encounter_number()` run
+## across the whole run, because the sheet's "[Encounter Value]" keeps counting
+## (designer: Act II is encounters 11 to 20 for the formulas); `stop()` is the
+## encounter's number INSIDE its act, which is what the map and the header show.
+var act := 1
+## The act's boss is beaten and its rewards are being shown: the next call to
+## `_after_encounter` moves the run into the next act.
+var act_complete := false
+## Relics that leave when the act ends (the Suggestion Box's buffs).
+var act_relics: Array[StringName] = []
+## Modifiers staged for the NEXT combat (Reply All, Overtime's Burnout, Derek):
+## {"op": "enemy_status"|"hero_status"|"extra_enemy", ...}. Paid into the next
+## fight's config and cleared the moment that fight starts.
+var next_combat: Array[Dictionary] = []
+## Rewards owed at a later stop of this act (Stock Options): {"stop", "effects"}.
+var deferred: Array[Dictionary] = []
+## The Playtest Lab's pity counter. It remembers between acts (designer).
+var gacha_pity := 0
+## A Self-Assessment KPI riding on the next combat: {"kpi", "raise", "write_up"}.
+var kpi: Dictionary = {}
+## Each finished act's path, in order (the current one is `path_id`).
+var past_paths: Array[StringName] = []
 
 var hero_id: StringName = &"ace"
 var hp := 70
@@ -35,6 +61,7 @@ var path_id: StringName = &""
 ## replayed seed collides and the balance bot uses its loop index (0.115).
 var run_uid: String = ""
 var history: Array[StringName] = []   # encounter type per completed choice
+var rooms: Array[int] = []              # the room (slot) taken per choice, -1 when unknown (Act II graph, build 1.35)
 var seen_events: Array[StringName] = []
 var sticker_inventory: Array[StringName] = []  # bought, unplaced sticker suits
 ## Run-level ops owed if the NEXT combat is won (patch 0.116). The sheet's
@@ -70,8 +97,50 @@ func encounter_number() -> int:
 	return history.size() + 1
 
 
-func record_visit(encounter_type: StringName) -> void:
+## 1-based number of the encounter about to be chosen, counted inside its act.
+func stop() -> int:
+	return encounter_number() - ACT_LENGTH * (act - 1)
+
+
+## The stops visited in the current act, in order.
+func act_history() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for index in range(ACT_LENGTH * (act - 1), history.size()):
+		out.append(history[index])
+	return out
+
+
+## The number of the encounter being played now, inside its act (the visit is
+## recorded when it is chosen, so this is `stop() - 1` once it has begun).
+func current_stop() -> int:
+	return history.size() - ACT_LENGTH * (act - 1)
+
+
+func is_last_act() -> bool:
+	return act >= LAST_ACT
+
+
+## The act's boss is down: into the next act with a full heal (designer), the
+## act-long relics gone and a fresh path waiting at its first map screen.
+func advance_act() -> void:
+	if path_id != &"":
+		past_paths.append(path_id)
+	path_id = &""
+	act += 1
+	act_complete = false
+	hp = max_hp
+	for relic: StringName in act_relics:
+		relic_ids.erase(relic)
+	act_relics.clear()
+	deferred.clear()
+	shop_offers = 0
+
+
+func record_visit(encounter_type: StringName, slot: int = -1) -> void:
 	history.append(encounter_type)
+	while rooms.size() < history.size() - 1:
+		rooms.append(-1)
+	rooms.append(slot)
 
 
 func count_visited(encounter_type: StringName) -> int:
@@ -215,6 +284,15 @@ func to_dict() -> Dictionary:
 		"bonus_rewards": bonus_rewards,
 		"tutorial_won": tutorial_won,
 		"fought_lineups": fought_lineups.map(func(s: StringName) -> String: return String(s)),
+		"act": act,
+		"act_complete": act_complete,
+		"act_relics": act_relics.map(func(s: StringName) -> String: return String(s)),
+		"next_combat": next_combat,
+		"deferred": deferred,
+		"gacha_pity": gacha_pity,
+		"kpi": kpi,
+		"rooms": rooms.duplicate(),
+		"past_paths": past_paths.map(func(s: StringName) -> String: return String(s)),
 	}
 
 
@@ -277,6 +355,25 @@ static func from_dict(data: Dictionary) -> RunState:
 		var visited := StringName(str(type))
 		run.history.append(&"elite" if visited == &"hard_combat" else visited)
 	run.shop_offers = int(data.get("shop_offers", 0))
+	# Build 1.35 (Act II): a save from before it is an Act I run.
+	run.act = clampi(int(data.get("act", 1)), 1, LAST_ACT)
+	run.act_complete = bool(data.get("act_complete", false))
+	for id in data.get("act_relics", []):
+		run.act_relics.append(StringName(str(id)))
+	for entry: Variant in data.get("next_combat", []):
+		if entry is Dictionary:
+			run.next_combat.append(entry)
+	for entry: Variant in data.get("deferred", []):
+		if entry is Dictionary:
+			run.deferred.append(entry)
+	run.gacha_pity = int(data.get("gacha_pity", 0))
+	var kpi_data: Variant = data.get("kpi", {})
+	if kpi_data is Dictionary:
+		run.kpi = kpi_data
+	for id in data.get("past_paths", []):
+		run.past_paths.append(StringName(str(id)))
+	for slot: Variant in data.get("rooms", []):
+		run.rooms.append(int(slot))
 	var pending: Variant = data.get("pending_encounter", {})
 	if pending is Dictionary:
 		run.pending_encounter = pending
