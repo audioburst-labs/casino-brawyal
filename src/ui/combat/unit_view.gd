@@ -101,6 +101,7 @@ class PassiveChip:
 	## countdown "serves no purpose for the player".
 	var icon: Texture2D = null
 	var show_value := true
+	var glyph := "?"
 	var tint := Color(1.0, 0.78, 0.34)
 	var pulse := 0.0:
 		set(v):
@@ -146,7 +147,9 @@ class PassiveChip:
 		var font := get_theme_default_font()
 		if font == null:
 			return
-		var body := str(value)
+		# No badge art and nothing to count (most Act II passives): the plaque
+		# carries the passive's initial instead of a meaningless number.
+		var body := str(value) if show_value else glyph
 		var font_size := 19 if body.length() < 3 else 16
 		var extent := font.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 		var at := Vector2((size.x - extent.x) * 0.5,
@@ -492,7 +495,8 @@ func _add_passive_chip() -> void:
 		"loan": LOAN_ICON}.get(kind, "")
 	if art != "" and ResourceLoader.exists(art):
 		chip.icon = load(art)
-	chip.show_value = kind != "loan" and not on_death
+	chip.show_value = kind != "loan" and not on_death and actor.passive_counter >= 0
+	chip.glyph = (keyword.name if keyword != null else kind).left(1).to_upper()
 	chip.tooltip_text = hint
 	chip.mouse_filter = Control.MOUSE_FILTER_PASS
 	_status_row.add_child(chip)
@@ -820,6 +824,7 @@ func show_intent(entry: Dictionary) -> void:
 		_add_intent_chunk(&"gift", "%d" % int(intent.get("gift_chips")))
 	if intent.get("absorb", false):
 		_add_intent_chunk(&"absorb", "")
+	_show_act_two_intent(entry, intent)
 	var instances := int(entry.get("display_instances", intent.get("instances", 0)))
 	var per_hit := int(entry.get("display_per_hit", intent.get("per_hit", 0)))
 	if instances > 1:
@@ -892,6 +897,42 @@ func _add_intent_text(text: String, hint: String = "") -> void:
 func clear_intent() -> void:
 	for child in _intent_row.get_children():
 		child.queue_free()
+
+
+## Act II's extras (build 1.35): the Prototype's cursed suit, the Floor Manager's
+## Quota and Audit, and a Scared Employee about to combine or run.
+func _show_act_two_intent(entry: Dictionary, intent: Dictionary) -> void:
+	var curse := String(entry.get("curse", ""))
+	if curse != "":
+		var path := "res://assets/icons/chip_%s.png" % curse
+		var hint := "Cursed: every %s chip you place on an ability hurts you." % curse.capitalize()
+		if ResourceLoader.exists(path):
+			var icon := TextureRect.new()
+			icon.texture = load(path)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size = Vector2(33, 33)
+			icon.modulate = Color(1.0, 0.55, 0.55)
+			icon.tooltip_text = hint
+			icon.mouse_filter = Control.MOUSE_FILTER_PASS
+			_intent_row.add_child(icon)
+		_add_intent_text("Curse", hint)
+	for kind: String in ["quota", "audit"]:
+		var terms: Dictionary = entry.get(kind, {})
+		if terms.is_empty():
+			continue
+		var what := "deal" if kind == "quota" else "gain"
+		var unit := "damage" if kind == "quota" else "Block"
+		_add_intent_chunk(&"attack" if kind == "quota" else &"block", "%d?" % int(terms.need))
+		var hint := "%s: %s at least %d %s this turn, or take %d damage." % [
+			kind.capitalize(), what, int(terms.need), unit, int(terms.penalty)]
+		var last := _intent_row.get_child(_intent_row.get_child_count() - 1) as Control
+		if last != null:
+			last.tooltip_text = hint
+	if entry.get("combine", false):
+		_add_intent_text("Combine", "Combine: joins the Aggressive Workstation and becomes a Dedicated Employee again.")
+	elif intent.get("flee", false):
+		_add_intent_text("Flee", "Flee: runs out of the fight.")
 
 
 ## ---- pose-frame animation ----
@@ -1388,3 +1429,17 @@ func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit(actor.id)
+
+
+## A phased boss changes form (the CEO's takeover, build 1.35): the idle art
+## becomes `boss_<id>_phase<N>.png` (or `enemy_...`) when that file exists.
+func show_phase(phase: int) -> void:
+	if actor == null:
+		return
+	for prefix: String in ["boss", "enemy"]:
+		var path := "res://assets/characters/%s_%s_phase%d.png" % [prefix, actor.def_id, phase]
+		if ResourceLoader.exists(path):
+			var texture: Texture2D = load(path)
+			_idle_texture = texture
+			_sprite.texture = texture
+			return

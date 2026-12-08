@@ -105,6 +105,61 @@
       "id": "mighty",
       "name": "Mighty",
       "text": "An ability that costs 2 or more chips."
+    },
+    {
+      "id": "split",
+      "name": "Wake Up!",
+      "text": "When this dies, it splits into an Aggressive Workstation and a Scared Employee."
+    },
+    {
+      "id": "work_addiction",
+      "name": "Work Addiction",
+      "text": "If an Aggressive Workstation is still standing, they combine back into a Dedicated Employee. If not, it flees."
+    },
+    {
+      "id": "cursed_slot",
+      "name": "Cursed Slot",
+      "text": "Each turn one suit is cursed. Every chip of that suit you place on an ability deals 2 damage to you. Its move follows the suit."
+    },
+    {
+      "id": "eager_to_please",
+      "name": "Eager to Please",
+      "text": "When this dies, every other enemy gains 2 Strength."
+    },
+    {
+      "id": "red_tape",
+      "name": "Red Tape",
+      "text": "Every 4 abilities you play, it takes every chip left on your abilities."
+    },
+    {
+      "id": "reliant",
+      "name": "Reliant",
+      "text": "When an ally dies, this takes 3 damage."
+    },
+    {
+      "id": "layoffs",
+      "name": "Layoffs",
+      "text": "Every 3 turns, one of your abilities is laid off for 2 turns. Everyone is rehired when it dies."
+    },
+    {
+      "id": "scope_creep",
+      "name": "Scope Creep",
+      "text": "Every 2 turns it files a Ticket. Its attacks gain 1 Strength for every Ticket still open."
+    },
+    {
+      "id": "microtransactions",
+      "name": "Microtransactions",
+      "text": "When it hits you, it takes 3 of your coins and heals 3. With your purse empty, it gains 1 Strength instead."
+    },
+    {
+      "id": "delegate",
+      "name": "Delegate",
+      "text": "When an ally dies, this gains 2 Strength."
+    },
+    {
+      "id": "shareholder_value",
+      "name": "Shareholder Value",
+      "text": "When an ally dies, this gains 2 Sturdy."
     }
   ]
 }

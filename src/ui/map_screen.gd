@@ -44,7 +44,7 @@ func _ready() -> void:
 		_build_floorplan()
 		return
 	build_screen("Choose Your Path", "res://assets/backgrounds/bg_map.png")
-	add_eyebrow("Encounter %d of 10" % Game.run.encounter_number())
+	add_eyebrow("Encounter %d of 10" % Game.run.stop())
 
 	var options := Game.map_options()
 
@@ -62,7 +62,7 @@ func _ready() -> void:
 	var offered: Array[StringName] = []
 	for option: Dictionary in options:
 		offered.append(StringName(option.type))
-	ribbon.show_path(Game.run.history, offered)
+	ribbon.show_path(Game.run.act_history(), offered)
 
 	var loadout_row := HBoxContainer.new()
 	loadout_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -85,7 +85,12 @@ func _build_floorplan() -> void:
 	add_child(curtains)
 	var plan := FloorplanMap.new()
 	add_child(plan)
-	plan.setup(Game.run.history, MapGenerator.path_by_id(Db.content, Game.run.path_id), options)
+	var path := MapGenerator.path_by_id(Db.content, Game.run.path_id)
+	# Each act's plan counts its own stops; Act II also needs the rooms taken.
+	var taken: Array[int] = []
+	for stop in range(1, Game.run.current_stop() + 1):
+		taken.append(MapGenerator.room_taken(path, Game.run, stop))
+	plan.setup(Game.run.act_history(), path, options, Game.run.act, taken)
 
 
 ## The doc's four parts: frame, icon, name, description. Built as a Button
@@ -157,5 +162,10 @@ func _debug_standalone_run() -> void:
 	Game.run.max_hp = 80
 	Game.run.hp = 62
 	Game.run.coins = 140
+	# CB_DEBUG_ACT=2: the history below is then that act's own stops.
+	if int(OS.get_environment("CB_DEBUG_ACT")) >= 2:
+		Game._skip_to_act(int(OS.get_environment("CB_DEBUG_ACT")))
+	if OS.get_environment("CB_DEBUG_PATH") != "":
+		Game.run.path_id = StringName(OS.get_environment("CB_DEBUG_PATH"))
 	for type in history.split(",", false):
 		Game.run.history.append(StringName(type.strip_edges()))

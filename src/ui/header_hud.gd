@@ -95,6 +95,11 @@ class EncounterTab:
 				queue_redraw()
 
 	func _init() -> void:
+	var act := 1:
+		set(v):
+			if v != act:
+				act = v
+				queue_redraw()
 		custom_minimum_size = TAB_SIZE
 		size = TAB_SIZE
 
@@ -113,7 +118,7 @@ class EncounterTab:
 		box.shadow_size = 9
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		var font := get_theme_font("font", "SubtitleLabel")
-		var label := "ENCOUNTER"
+		var label := "ENCOUNTER" if act <= 1 else "ACT %s  ·  ENCOUNTER" % ["I", "II", "III", "IV"][mini(act, 4) - 1]
 		var number := str(encounter)
 		var small := 15
 		var big := 30
@@ -322,7 +327,9 @@ func _process(delta: float) -> void:
 	# because run.hp is only written back when the fight ends.
 	var hp := Game.live_hp if Game.live_hp >= 0 else Game.run.hp
 	_hp_label.text = "%d/%d" % [hp, Game.run.max_hp]
-	_encounter_tab.encounter = clampi(Game.run.history.size(), 1, 10)
+	# Each act counts its own ten stops (build 1.35).
+	_encounter_tab.encounter = clampi(Game.run.current_stop(), 1, 10)
+	_encounter_tab.act = Game.run.act
 	if Game.run.relic_ids.size() != _last_relic_count:
 		_refresh_relics()
 	var view_width := get_viewport_rect().size.x

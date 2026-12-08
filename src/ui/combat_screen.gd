@@ -587,7 +587,10 @@ func _build_layout() -> void:
 	# The living painting (0.119): the floor drifts, the curtains sway, the
 	# lights and the background reels move, dust hangs in the chandelier's
 	# light, and a real curtain layer sits in front with more parallax.
-	_backdrop = LivingBackdrop.casino_floor()
+	# Act II fights on the office floor (build 1.35).
+	var in_office := Game.run != null and Game.run.act >= 2 \
+		and ResourceLoader.exists("res://assets/backgrounds/bg_office.png")
+	_backdrop = LivingBackdrop.office_floor() if in_office else LivingBackdrop.casino_floor()
 	_background = _backdrop.painting
 	# Held back so the fighters and the cards read against it (patch 0.20).
 	# Combat had no dim at all, unlike every ScreenBase screen.
@@ -1224,6 +1227,62 @@ func _play_events(events: Array[CombatEvent]) -> void:
 					# HP (patch 0.18: blocked hits used to drop the bar and
 					# then spring back, reading as a heal).
 					target.apply_damage_display(int(event.data.get("hp_lost", amount)),
+			&"enemies_combined":
+				# Act II: the Scared Employee and the Workstation pull together;
+				# both fade toward each other, then the Dedicated Employee arrives.
+				var merge_views: Array[UnitView] = []
+				for merging: StringName in event.data.actors:
+					var merging_view := _view_of(merging)
+					if merging_view != null:
+						merge_views.append(merging_view)
+				if merge_views.size() == 2:
+					var middle := (merge_views[0].sprite_center() + merge_views[1].sprite_center()) * 0.5
+					Fx.spawn_number(middle, "COMBINE!", Color(1.0, 0.75, 0.35))
+				for merging_view in merge_views:
+					merging_view.create_tween().tween_property(merging_view, "modulate:a", 0.0, 0.35)
+				Audio.play_sfx(&"summon")
+				await get_tree().create_timer(0.4).timeout
+			&"enemy_fled":
+				var fled_view := _view_of(event.data.actor)
+				if fled_view != null:
+					Fx.spawn_number(fled_view.sprite_center(), "FLED!", Color(0.8, 0.85, 1.0))
+					var away := fled_view.create_tween().set_parallel(true)
+					away.tween_property(fled_view, "modulate:a", 0.0, 0.4)
+					away.tween_property(fled_view, "position:x", fled_view.position.x + 160.0, 0.4)
+				await get_tree().create_timer(0.45).timeout
+			&"enemy_split":
+				var split_view := _view_of(event.data.actor)
+				if split_view == null:
+					split_view = _corpse_views.get(event.data.actor)
+				if split_view != null:
+					Fx.spawn_number(split_view.sprite_center(), "WAKE UP!", Color(1.0, 0.75, 0.35))
+				Audio.play_sfx(&"summon")
+				await get_tree().create_timer(0.35).timeout
+			&"quota_checked":
+				var boss_view := _view_of(event.data.actor)
+				if boss_view != null:
+					var label := "%s MET" % String(event.data.kind).to_upper() if event.data.met \
+						else "%s MISSED %d/%d" % [String(event.data.kind).to_upper(), int(event.data.done), int(event.data.need)]
+					Fx.spawn_number(boss_view.sprite_center(), label,
+						Color(0.5, 1.0, 0.7) if event.data.met else Color(1.0, 0.45, 0.4))
+				await get_tree().create_timer(0.4).timeout
+			&"enemy_phase":
+				var phase_view := _view_of(event.data.actor)
+				if phase_view != null:
+					phase_view.show_phase(int(event.data.phase))
+					Fx.spawn_number(phase_view.sprite_center(), "PHASE %d!" % (int(event.data.phase) + 1), Color(1.0, 0.8, 0.3))
+					Fx.shake(10.0)
+				await get_tree().create_timer(0.5).timeout
+			&"ability_laid_off", &"ability_rehired":
+				var laid_card := _card_of(event.data.ability)
+				if laid_card != null:
+					laid_card.refresh()
+					laid_card.flash_fire()
+				if event.type == &"ability_laid_off":
+					var hr_view := _view_of(event.data.get("actor", &""))
+					if hr_view != null:
+						Fx.spawn_number(hr_view.sprite_center(), "LAYOFFS!", Color(1.0, 0.45, 0.4))
+				await get_tree().create_timer(0.3).timeout
 						int(event.data.get("blocked", 0)))
 					if event.data.target == sim.hero.id:
 						_publish_hero_hp()

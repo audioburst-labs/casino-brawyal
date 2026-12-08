@@ -17,6 +17,7 @@ extends Control
 ## tag `act1-map-ribbon` is the version before this one).
 
 const PAINTING := "res://assets/map/act1_floorplan.jpg"
+const OFFICE_PAINTING := "res://assets/map/act2_floorplan.jpg"
 const ICON := "res://assets/icons/encounter_%s.png"
 const ACE_PORTRAIT := "res://assets/characters/ace_portrait.png"
 
@@ -42,6 +43,18 @@ const TYPE_COLOUR := {
 	&"rest": Color("#5fe0a0"), &"boss": Color("#ffe08a"),
 }
 const LEGEND := [&"combat", &"story", &"treasure", &"elite", &"casino", &"shop", &"rest", &"boss"]
+const OFFICE_LEGEND := [&"combat", &"story", &"treasure", &"elite", &"after_hours", &"shop", &"rest"]
+## Act II names and lines for the types that differ there.
+const OFFICE_NAME := {&"boss": "The CEO", &"mid_boss": "Floor Manager", &"after_hours": "After Hours"}
+const OFFICE_DESC := {
+	&"boss": "The corner office. The CEO is expecting you.",
+	&"mid_boss": "The Floor Manager holds the conference room. Win and take a relic.",
+	&"after_hours": "The office after dark: Overtime, the Playtest Lab, or a self-assessment.",
+	&"combat": "Someone from the office is not happy to see you.",
+	&"story": "Something odd is going on in here...",
+}
+## Icons that do not exist yet borrow a sibling's.
+const ICON_FALLBACK := {&"after_hours": &"casino", &"mid_boss": &"elite"}
 ## The painted rooms above and below the promenade, by column (stops 2 to 9), for
 ## the hover card. They are flavour; nothing in the rules depends on them.
 const ROOM_ABOVE := ["Poker Room", "Roulette Salon", "Slot Hall", "Cashier Cage",
@@ -64,16 +77,25 @@ var _icons: Dictionary = {}
 var _tip_title: Label
 var _tip_body: Label
 var _portrait: Texture2D
+var _act := 1
+## Act II: the floor graph's slot names per stop, and the path being walked.
+var _path: Dictionary = {}
 
 
 ## `history` is the types already visited, `path` the run's authored path, and
 ## `options` the pair on offer now (from `Game.map_options()`). The abilities are
 ## one click away in the header (the Layout button), so the map carries no button
 ## of its own for them (designer, 1.29).
-func setup(history: Array[StringName], path: Dictionary, options: Array[Dictionary]) -> void:
+func setup(history: Array[StringName], path: Dictionary, options: Array[Dictionary],
+		act := 1, taken_slots: Array[int] = []) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_act = act
+	_path = path
 	_stop = history.size() + 1
-	_build_rooms(history, path, options)
+	if _act >= 2:
+		_build_office_rooms(history, path, options, taken_slots)
+	else:
+		_build_rooms(history, path, options)
 
 	var black := ColorRect.new()
 	black.color = Color.BLACK
@@ -87,8 +109,9 @@ func setup(history: Array[StringName], path: Dictionary, options: Array[Dictiona
 	add_child(_stage)
 
 	var painting := TextureRect.new()
-	if ResourceLoader.exists(PAINTING):
-		painting.texture = load(PAINTING)
+	var picture := OFFICE_PAINTING if _act >= 2 else PAINTING
+	if ResourceLoader.exists(picture):
+		painting.texture = load(picture)
 	painting.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	painting.stretch_mode = TextureRect.STRETCH_SCALE
 	painting.size = FloorplanLayout.STAGE
@@ -172,6 +195,8 @@ func _first_option(options: Array[Dictionary], stop: int) -> Dictionary:
 
 func _room_name(room: Dictionary) -> String:
 	var stop: int = room.stop
+	if _act >= 2:
+		return OfficeLayout.room_name(stop, int(room.slot))
 	if stop <= 1:
 		return "Grand Lobby"
 	if stop >= 10:
@@ -184,7 +209,7 @@ func _room_name(room: Dictionary) -> String:
 
 func _room_button(index: int) -> Button:
 	var room := _rooms[index]
-	var rect := FloorplanLayout.room_rect(room.stop, room.slot)
+	var rect := _room_rect(room.stop, room.slot)
 	var button := Button.new()
 	button.position = rect.position
 	button.size = rect.size
@@ -218,7 +243,7 @@ func _build_title() -> void:
 	# The same face as the timer and the gold counters in the header (the
 	# SubtitleLabel variation), not the plain body font (1.29).
 	var sub := Label.new()
-	sub.text = "ENCOUNTER %d OF 10" % _stop
+	sub.text = ("ACT II  ·  ENCOUNTER %d OF 10" if _act >= 2 else "ENCOUNTER %d OF 10") % _stop
 	sub.theme_type_variation = &"SubtitleLabel"
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.position = Vector2(66, 236)
@@ -278,7 +303,7 @@ func _set_hover(index: int) -> void:
 		return
 	var room := _rooms[index]
 	var type: StringName = room.type
-	var kind := String(TYPE_NAME.get(type, str(type)))
+	var kind := _type_name(type)
 	var where := "%s, stop %d" % [_room_name(room), room.stop]
 	match room.state:
 		State.DONE:
@@ -286,36 +311,37 @@ func _set_hover(index: int) -> void:
 			_tip_body.text = "You came through here."
 		State.CLOSED:
 			_tip_title.text = "%s: %s" % [_room_name(room), kind]
-			_tip_body.text = "The door closed behind you. You took the other room."
+			_tip_body.text = "The door closed behind you. You took another room." if _act >= 2 else "The door closed behind you. You took the other room."
 		State.FUTURE:
 			_tip_title.text = "%s: %s" % [_room_name(room), kind]
-			_tip_body.text = "Stop %d. %s" % [room.stop, TYPE_DESC.get(type, "")]
+			_tip_body.text = "Stop %d. %s" % [room.stop, _type_desc(type)]
 		_:
 			_tip_title.text = "%s: %s" % [where, kind]
-			_tip_body.text = str(TYPE_DESC.get(type, ""))
+			_tip_body.text = _type_desc(type)
 	_tip_title.add_theme_color_override("font_color", TYPE_COLOUR.get(type, Color.WHITE))
 
 
 func _show_default_tip() -> void:
 	_tip_title.remove_theme_color_override("font_color")
 	if _stop >= FloorplanLayout.LAST_STOP:
-		_tip_title.text = "The penthouse"
-		_tip_body.text = "Every path ends here. Mr. Moneybags is waiting."
+		_tip_title.text = "The corner office" if _act >= 2 else "The penthouse"
+		_tip_body.text = "Every path ends here. The CEO is waiting." if _act >= 2 \
+			else "Every path ends here. Mr. Moneybags is waiting."
 		return
 	var names: Array[String] = []
 	for room in _rooms:
 		if room.state == State.HERE:
-			names.append(String(TYPE_NAME.get(room.type, str(room.type))))
+			names.append(_type_name(room.type))
 	_tip_title.text = "Stop %d: choose a door" % _stop
-	_tip_body.text = "%s. Click a lit room. The other door closes behind you." % " or ".join(names)
+	_tip_body.text = "%s. Click a lit room. The other doors close behind you." % " or ".join(names)
 
 
 # ------------------------------------------------------------------ drawing
 
 func _paint() -> void:
 	var palette := NeonPalette.current()
-	var here_x := FloorplanLayout.column_x(_stop)
-	var hall_y := FloorplanLayout.HALL_Y
+	var here_x := _column_x(_stop)
+	var hall_y := _hall_y()
 	var lit: Color = palette.tube_hi
 
 	# The promenade: lit as far as Ace has walked, dotted beyond.
@@ -328,21 +354,23 @@ func _paint() -> void:
 	for index in _rooms.size():
 		_paint_token(index, palette)
 
-	_paint_ace(here_x, hall_y)
+	var ace := OfficeLayout.ace_position(_stop) if _act >= 2 else Vector2(here_x, hall_y)
+	_paint_ace(ace.x, ace.y)
 	_paint_legend(palette)
 
 
 func _paint_room(index: int, palette: Dictionary) -> void:
 	var room := _rooms[index]
 	var stop: int = room.stop
-	if not FloorplanLayout.is_pair_stop(stop):
+	if stop <= FloorplanLayout.FIRST_STOP or stop >= FloorplanLayout.LAST_STOP \
+			or (_act < 2 and not FloorplanLayout.is_pair_stop(stop)):
 		return
 	var state: int = room.state
 	var type: StringName = room.type
 	var colour: Color = TYPE_COLOUR.get(type, Color.WHITE)
-	var rect := FloorplanLayout.room_rect(stop, room.slot)
-	var door := FloorplanLayout.door_position(stop, room.slot)
-	var hall := Vector2(door.x, FloorplanLayout.HALL_Y)
+	var rect := _room_rect(stop, room.slot)
+	var door := _door_position(stop, room.slot)
+	var hall := Vector2(door.x, _hall_y())
 	var focused := _hover == index or _buttons[index].has_focus()
 	match state:
 		State.CLOSED:
@@ -370,7 +398,7 @@ func _paint_token(index: int, palette: Dictionary) -> void:
 	var state: int = room.state
 	var type: StringName = room.type
 	var colour: Color = TYPE_COLOUR.get(type, Color.WHITE)
-	var centre := FloorplanLayout.token_position(stop, room.slot)
+	var centre := _token_position(stop, room.slot)
 	var closed := state == State.CLOSED
 	var rim: Color = Color(0.3, 0.24, 0.38) if closed else (palette.tube_hi if state == State.DONE else colour)
 	if state == State.HERE:
@@ -393,8 +421,9 @@ func _paint_token(index: int, palette: Dictionary) -> void:
 			palette.tube_hi, 3.5, true)
 	# The name under (or over) the marker, outlined so it reads on the painting.
 	var font := get_theme_font(&"font", &"SubtitleLabel")
-	var label := String(TYPE_NAME.get(type, str(type)))
-	var above := stop >= 2 and stop <= 9 and int(room.slot) == 0
+	var label := _type_name(type)
+	var above := OfficeLayout.is_above(stop, room.slot) if _act >= 2 \
+		else (stop >= 2 and stop <= 9 and int(room.slot) == 0)
 	var label_y := centre.y - TOKEN_RADIUS - 14.0 if above else centre.y + TOKEN_RADIUS + 26.0
 	var label_colour := Color(0.48, 0.42, 0.55) if closed else Color(0.96, 0.93, 0.99)
 	var width := 190.0
@@ -425,12 +454,12 @@ func _paint_legend(palette: Dictionary) -> void:
 	_overlay.draw_rect(Rect2(origin, Vector2(1140, 48)), Color(0.04, 0.02, 0.07, 0.86))
 	_overlay.draw_rect(Rect2(origin, Vector2(1140, 48)), Color(0.2, 0.13, 0.29), false, 1.0)
 	var x := origin.x + 16.0
-	for type: StringName in LEGEND:
+	for type: StringName in (OFFICE_LEGEND if _act >= 2 else LEGEND):
 		var icon := _icon(type)
 		if icon != null:
 			_overlay.draw_texture_rect(icon, Rect2(Vector2(x, origin.y + 8), Vector2(32, 32)), false)
 		x += 38.0
-		var name := String(TYPE_NAME.get(type, str(type)))
+		var name := _type_name(type)
 		_overlay.draw_string(font, Vector2(x, origin.y + 32), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19,
 			Color(0.91, 0.86, 0.95))
 		x += font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 22.0
@@ -439,6 +468,8 @@ func _paint_legend(palette: Dictionary) -> void:
 func _icon(type: StringName) -> Texture2D:
 	if not _icons.has(type):
 		var path := ICON % String(type)
+		if not ResourceLoader.exists(path) and ICON_FALLBACK.has(type):
+			path = ICON % String(ICON_FALLBACK[type])
 		_icons[type] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[type]
 
@@ -468,3 +499,70 @@ func _dotted(from: Vector2, to: Vector2, colour: Color, width: float) -> void:
 	while at < length:
 		_overlay.draw_circle(from + dir * at, width * 0.5, colour)
 		at += 14.0
+
+
+# ------------------------------------------------------------------ Act II
+
+## The office floor: every stop's rooms in the floor graph's slot order. A stop
+## behind shows the room taken (from `taken_slots`, per stop) and the rest shut;
+## the current stop lights the rooms a corridor reaches (the options) and shuts
+## the others; stops ahead show the path's rooms faintly.
+func _build_office_rooms(history: Array[StringName], path: Dictionary,
+		options: Array[Dictionary], taken_slots: Array[int]) -> void:
+	_rooms.clear()
+	for stop in range(FloorplanLayout.FIRST_STOP, FloorplanLayout.LAST_STOP + 1):
+		var types: Array[StringName] = MapGenerator.pair_at(path, stop)
+		if types.is_empty():
+			types = [&"boss" if stop >= FloorplanLayout.LAST_STOP else &"combat"]
+		if stop < _stop:
+			var taken := taken_slots[stop - 1] if stop - 1 < taken_slots.size() else -1
+			if taken < 0 and stop - 1 < history.size():
+				taken = types.find(history[stop - 1])
+			for slot in types.size():
+				var type: StringName = history[stop - 1] if slot == taken and stop - 1 < history.size() else types[slot]
+				_rooms.append(_room(stop, slot, type, State.DONE if slot == maxi(taken, 0) else State.CLOSED))
+		elif stop == _stop:
+			for slot in types.size():
+				var offered := {}
+				for option: Dictionary in options:
+					if int(option.get("slot", -1)) == slot or (types.size() == 1 and option.get("slot", -1) == -1):
+						offered = option
+				if offered.is_empty():
+					_rooms.append(_room(stop, slot, types[slot], State.CLOSED))
+				else:
+					_rooms.append(_room(stop, slot, StringName(str(offered.type)), State.HERE, offered))
+		else:
+			for slot in types.size():
+				_rooms.append(_room(stop, slot, types[slot], State.FUTURE))
+
+
+func _type_name(type: StringName) -> String:
+	if _act >= 2 and OFFICE_NAME.has(type):
+		return String(OFFICE_NAME[type])
+	return String(TYPE_NAME.get(type, String(type).capitalize()))
+
+
+func _type_desc(type: StringName) -> String:
+	if _act >= 2 and OFFICE_DESC.has(type):
+		return String(OFFICE_DESC[type])
+	return String(TYPE_DESC.get(type, ""))
+
+
+func _room_rect(stop: int, slot: int) -> Rect2:
+	return OfficeLayout.room_rect(stop, slot) if _act >= 2 else FloorplanLayout.room_rect(stop, slot)
+
+
+func _token_position(stop: int, slot: int) -> Vector2:
+	return OfficeLayout.token_position(stop, slot) if _act >= 2 else FloorplanLayout.token_position(stop, slot)
+
+
+func _door_position(stop: int, slot: int) -> Vector2:
+	return OfficeLayout.door_position(stop, slot) if _act >= 2 else FloorplanLayout.door_position(stop, slot)
+
+
+func _column_x(stop: int) -> float:
+	return OfficeLayout.column_x(stop) if _act >= 2 else FloorplanLayout.column_x(stop)
+
+
+func _hall_y() -> float:
+	return OfficeLayout.HALL_Y if _act >= 2 else FloorplanLayout.HALL_Y

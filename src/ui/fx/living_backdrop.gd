@@ -75,6 +75,31 @@ static func casino_floor(texture_path := "res://assets/backgrounds/bg_casino_flo
 	return backdrop
 
 
+## Act II's combat floor (build 1.35): the office after hours. The ceiling
+## panels hum, the monitors and the conference room glow; the stage curtain
+## overlay stays, because it is the game's frame, not the casino's.
+static func office_floor(texture_path := "res://assets/backgrounds/bg_office.png") -> LivingBackdrop:
+	var backdrop := LivingBackdrop.new()
+	backdrop._build(texture_path, {
+		"curtain_width": 0.0, "curtain_sway": 0.0,
+		"drift_zoom": 0.01, "drift_speed": 0.045,
+		"light_count": 6, "lights": [
+			Vector4(0.5, 0.11, 0.09, 0.03),     # the near ceiling panels
+			Vector4(0.5, 0.02, 0.32, 0.04),     # the far ceiling row
+			Vector4(0.5, 0.29, 0.1, 0.11),      # the conference room
+			Vector4(0.29, 0.41, 0.04, 0.035),   # the left monitor
+			Vector4(0.71, 0.41, 0.04, 0.035),   # the right monitor
+			Vector4(0.2, 0.27, 0.04, 0.09),     # the red office
+		],
+		"light_pulse": 0.18,
+		"reel_count": 0,
+		"haze_top": 0.55, "haze_amp": 0.001,
+		"rain": 0.0, "shimmer": 0.0, "beam_count": 0,
+		"vignette": 0.16,
+	}, true, false)
+	return backdrop
+
+
 ## The main menu's rainy night outside the casino: rain, the wet street
 ## shimmering, the spade sign and the canopy bulbs breathing, two searchlights
 ## sweeping the clouds, and lightning now and then. No curtains.
