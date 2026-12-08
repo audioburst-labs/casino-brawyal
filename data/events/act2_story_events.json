@@ -66,7 +66,7 @@
         {
           "label": "Shred the Evidence",
           "requires": "sticker",
-          "summary": "Remove a sticker from your machine. Heal 30% of your maximum health",
+          "summary": "Remove a sticker. Heal 30% of your maximum health",
           "outcome": "The sticker peels off with a sigh. Nobody can prove a thing, and you sleep better for it.",
           "effects": [
             {"op": "remove_sticker"},
@@ -115,7 +115,7 @@
         },
         {
           "label": "Sell the Leak",
-          "summary": "Gain {coins} coins. In your next combat, all enemies start with Strength 1",
+          "summary": "Gain {coins} coins. Next fight, enemies start with Strength 1",
           "outcome": "A man in the stairwell pays cash and asks no questions. Word gets around fast, though.",
           "effects": [
             {"op": "gain_coins", "per_encounter": 2},
@@ -139,7 +139,7 @@
       "choices": [
         {
           "label": "Longer Breaks",
-          "summary": "For the rest of this act, start each combat with 6 Block",
+          "summary": "Rest of this act: start each fight with 6 Block",
           "outcome": "Two days later a memo goes out: breaks are now fifteen minutes longer. Nobody knows who to thank.",
           "effects": [
             {"op": "act_relic", "relic": "longer_breaks"}
@@ -147,7 +147,7 @@
         },
         {
           "label": "Better Coffee",
-          "summary": "For the rest of this act, start each combat with Strength 1",
+          "summary": "Rest of this act: start each fight with Strength 1",
           "outcome": "The new machine arrives by lunch. It is terrifyingly good.",
           "effects": [
             {"op": "act_relic", "relic": "better_coffee"}
@@ -155,7 +155,7 @@
         },
         {
           "label": "Performance Bonuses",
-          "summary": "For the rest of this act, gain 10 extra coins after each combat",
+          "summary": "Rest of this act: 10 extra coins after each fight",
           "outcome": "Accounting approves it by accident. You are not going to tell them.",
           "effects": [
             {"op": "act_relic", "relic": "performance_bonuses"}
@@ -191,7 +191,7 @@
         {
           "label": "Buy In",
           "requires": "coins",
-          "summary": "Pay {cost} coins. At Encounter 9, gain {later} coins and a relic",
+          "summary": "Pay {cost} coins. At Encounter 9: {later} coins and a relic",
           "outcome": "You put your own money on the table. The recruiter looks almost impressed.",
           "effects": [
             {"op": "lose_coins", "per_encounter": 1},
@@ -318,7 +318,7 @@
       "choices": [
         {
           "label": "Eat Derek's Lunch",
-          "summary": "Heal 45% of your maximum health. Derek joins your next combat",
+          "summary": "Heal 45% of your max health. Derek joins your next fight",
           "outcome": "It is the best sandwich you have ever eaten. Somewhere down the hall, a chair scrapes back.",
           "effects": [
             {"op": "heal_pct", "pct": 0.45},
