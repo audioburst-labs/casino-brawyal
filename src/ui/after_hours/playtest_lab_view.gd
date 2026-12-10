@@ -1,9 +1,9 @@
 class_name PlaytestLabView
-extends VBoxContainer
-## After Hours: the Playtest Lab (build 1.35, the approved mock). Fortune Tap,
-## the company's hit gacha: the drop rates, the pity meter that lasts the whole
-## run, the phone with its desperate copy, and the pulls so far. The rules are
-## `AfterHours.pull`.
+extends HBoxContainer
+## After Hours: the Playtest Lab (build 1.35, restyled 1.36 to the designer's
+## mock). Left: the heading, the drop rates and the pity meter that lasts the
+## whole run. Middle: the phone running Fortune Tap with its desperate copy.
+## Right: the pulls so far. The rules are `AfterHours.pull`.
 
 signal finished(lines: Array, relic_id: StringName)
 
@@ -17,14 +17,25 @@ const TIER_COLOUR := {
 	"rare": Color("5aa9ff"),
 	"legendary": Color("f5c542"),
 }
+const TIER_FILL := {
+	"common": Color("2a2340"),
+	"rare": Color("1a2a5c"),
+	"legendary": Color("5c3a0a"),
+	"ready": Color("4a1050"),
+}
+const READY_EDGE := Color("ff8fd0")
 
 var _rng: RandomNumberGenerator
 var _pity: Label
+var _pity_note: Label
 var _pity_bar: ProgressBar
+var _spent_label: Label
+var _prize_card: PanelContainer
 var _tier: Label
 var _prize: Label
 var _tease: Label
 var _log: VBoxContainer
+var _empty: Label
 var _pull: Button
 var _results: Array = []
 var _relic: StringName = &""
@@ -34,119 +45,203 @@ var _spent := 0
 func start(rng: RandomNumberGenerator) -> void:
 	_rng = rng
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 18)
-
-	var intro := Label.new()
-	intro.text = "A row of dead-eyed testers taps the same phone game. Yours is free to pick up. The pulls are not."
-	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.custom_minimum_size = Vector2(900, 0)
-	intro.add_theme_font_size_override("font_size", 22)
-	add_child(intro)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 30)
-	add_child(row)
-	row.add_child(_rates())
-	row.add_child(_phone())
-	row.add_child(_history())
-
-	var leave := Button.new()
-	leave.text = "Put The Phone Down"
-	leave.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	leave.pressed.connect(_finish)
-	add_child(leave)
+	add_theme_constant_override("separation", 80)
+	add_child(_left())
+	add_child(_phone())
+	add_child(_history())
 	_refresh()
 	if OS.get_environment("CB_DEBUG_AUTOSPIN") != "":
 		_on_pull()
 
 
-func _panel(width: float) -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(width, 360)
+func _column(width: float) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(width, 0)
+	column.add_theme_constant_override("separation", 22)
+	return column
+
+
+func _left() -> Control:
+	var column := _column(600)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	var head := AhStyle.eyebrow("After Hours")
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	column.add_child(head)
+	var title := AhStyle.heading("The Playtest Lab", 78)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	column.add_child(title)
+	column.add_child(AhStyle.text("A row of dead-eyed testers taps the same phone game. Yours is free to pick up. The pulls are not.",
+		21, Color("b8c4da"), HORIZONTAL_ALIGNMENT_LEFT, true))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 12)
+	column.add_child(gap)
+
+	var rates := AhStyle.panel(AhStyle.blue())
+	column.add_child(rates)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	panel.add_child(box)
-	return box
-
-
-func _heading(box: VBoxContainer, text: String) -> void:
-	var head := Label.new()
-	head.text = text
-	head.theme_type_variation = &"SubtitleLabel"
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(head)
-
-
-func _rates() -> Control:
-	var box := _panel(330)
-	_heading(box, "DROP RATES")
-	for line: Array in [["Common: a random sticker", "70%"], ["Rare: upgrade an ability", "25%"],
-			["Legendary: a relic", "5%"]]:
+	box.add_theme_constant_override("separation", 14)
+	rates.add_child(box)
+	box.add_child(AhStyle.eyebrow("Drop rates", AhStyle.ICE, 16, 4))
+	(box.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for line: Array in [["Common: a random sticker", "70%", Color.WHITE],
+			["Rare: upgrade an ability", "25%", AhStyle.ICE],
+			["Legendary: a relic", "5%", AhStyle.GOLD]]:
 		var entry := HBoxContainer.new()
-		var what := Label.new()
-		what.text = line[0]
+		var what := AhStyle.text(line[0], 21, line[2])
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		what.add_theme_font_size_override("font_size", 18)
 		entry.add_child(what)
-		var odds := Label.new()
-		odds.text = line[1]
-		entry.add_child(odds)
+		entry.add_child(AhStyle.text(line[1], 21, Color("b8c4da")))
 		box.add_child(entry)
-	_pity = Label.new()
-	_pity.add_theme_font_size_override("font_size", 18)
-	_pity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_pity)
+
+	var pity := AhStyle.panel(AhStyle.GOLD)
+	column.add_child(pity)
+	var pbox := VBoxContainer.new()
+	pbox.add_theme_constant_override("separation", 12)
+	pity.add_child(pbox)
+	var top := HBoxContainer.new()
+	var pity_label := AhStyle.text("PITY", 20, AhStyle.GOLD)
+	pity_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(pity_label)
+	_pity = AhStyle.text("", 20, Color.WHITE)
+	top.add_child(_pity)
+	pbox.add_child(top)
 	_pity_bar = ProgressBar.new()
 	_pity_bar.max_value = AfterHours.PITY_PULLS
 	_pity_bar.show_percentage = false
-	_pity_bar.custom_minimum_size = Vector2(0, 14)
-	box.add_child(_pity_bar)
-	return box.get_parent()
+	_pity_bar.custom_minimum_size = Vector2(0, 22)
+	_pity_bar.add_theme_stylebox_override("background", AhStyle.flat(AhStyle.NAVY, Color(0, 0, 0, 0), 11))
+	var fill := AhStyle.flat(AhStyle.GOLD, Color(0, 0, 0, 0), 11)
+	fill.shadow_color = Color(AhStyle.GOLD, 0.6)
+	fill.shadow_size = 7
+	_pity_bar.add_theme_stylebox_override("fill", fill)
+	pbox.add_child(_pity_bar)
+	_pity_note = AhStyle.text("", 17, Color("b8c4da"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	pbox.add_child(_pity_note)
+	_spent_label = AhStyle.text("", 18, AhStyle.MUTED)
+	column.add_child(_spent_label)
+	return column
 
 
+## The phone: a dark bezel around a purple-to-orange screen.
 func _phone() -> Control:
-	var box := _panel(340)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_heading(box, "FORTUNE TAP")
-	var limited := Label.new()
-	limited.text = "LIMITED TIME!! 3 HOURS LEFT"
-	limited.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	limited.add_theme_font_size_override("font_size", 16)
-	limited.add_theme_color_override("font_color", Color("ff8fd0"))
-	box.add_child(limited)
+	var bezel := PanelContainer.new()
+	bezel.custom_minimum_size = Vector2(440, 860)
+	bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bezel_style := AhStyle.flat(Color("111111"), AhStyle.RIM, 52, 4)
+	bezel_style.shadow_color = Color(AhStyle.blue(), 0.35)
+	bezel_style.shadow_size = 34
+	bezel_style.set_content_margin_all(18)
+	bezel.add_theme_stylebox_override("panel", bezel_style)
+
+	var screen := Control.new()
+	bezel.add_child(screen)
+	screen.add_child(_screen_backdrop())
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 26
+	box.offset_right = -26
+	box.offset_top = 32
+	box.offset_bottom = -26
+	box.add_theme_constant_override("separation", 18)
+	screen.add_child(box)
+
+	var logo := AhStyle.slab("FORTUNE TAP", 42, Color("fff3a8"))
+	logo.add_theme_color_override("font_shadow_color", Color("a8341a"))
+	logo.add_theme_constant_override("shadow_offset_y", 4)
+	logo.add_theme_constant_override("outline_size", 0)
+	box.add_child(logo)
+
+	var limited_holder := PanelContainer.new()
+	limited_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var limited_box := AhStyle.flat(Color("ff2d55"), Color(0, 0, 0, 0), 8)
+	limited_box.content_margin_left = 16
+	limited_box.content_margin_right = 16
+	limited_box.content_margin_top = 6
+	limited_box.content_margin_bottom = 6
+	limited_holder.add_theme_stylebox_override("panel", limited_box)
+	limited_holder.add_child(AhStyle.text("LIMITED TIME!! 3 HOURS LEFT", 18, Color.WHITE))
+	box.add_child(limited_holder)
 	var blink := create_tween().set_loops()
-	blink.tween_property(limited, "modulate:a", 0.25, 0.45)
-	blink.tween_property(limited, "modulate:a", 1.0, 0.45)
-	_tier = Label.new()
-	_tier.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tier.add_theme_font_size_override("font_size", 34)
-	box.add_child(_tier)
-	_prize = Label.new()
-	_prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	blink.tween_property(limited_holder, "modulate:a", 0.35, 0.45)
+	blink.tween_property(limited_holder, "modulate:a", 1.0, 0.45)
+
+	_prize_card = PanelContainer.new()
+	_prize_card.custom_minimum_size = Vector2(280, 300)
+	_prize_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(_prize_card)
+	var card_box := VBoxContainer.new()
+	card_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	card_box.add_theme_constant_override("separation", 14)
+	_prize_card.add_child(card_box)
+	_tier = AhStyle.text("", 18, READY_EDGE, HORIZONTAL_ALIGNMENT_CENTER)
+	card_box.add_child(_tier)
+	_prize = AhStyle.slab("", 30)
 	_prize.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_prize.add_theme_font_size_override("font_size", 24)
-	box.add_child(_prize)
-	_tease = Label.new()
-	_tease.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tease.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tease.add_theme_color_override("font_color", NeonPalette.current().dim)
-	box.add_child(_tease)
+	card_box.add_child(_prize)
+	_tease = AhStyle.text("", 16, Color("ffe3f0"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	card_box.add_child(_tease)
+
+	box.add_child(AhStyle.text("So close! Just one more pull!", 17, Color("ffe3f0"), HORIZONTAL_ALIGNMENT_CENTER))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(spacer)
+
 	_pull = Button.new()
-	_pull.theme_type_variation = &"PrimaryButton"
-	_pull.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pull.custom_minimum_size = Vector2(0, 80)
+	var hot := AhStyle.flat(Color("fbc040"), Color(0, 0, 0, 0), 20)
+	hot.border_width_bottom = 6
+	hot.border_color = Color("a8591a")
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var look := hot.duplicate() as StyleBoxFlat
+		if state == "hover":
+			look.bg_color = Color("ffd35a")
+		elif state == "disabled":
+			look.bg_color = Color("8a6a30")
+		_pull.add_theme_stylebox_override(state, look)
+	_pull.add_theme_font_size_override("font_size", 26)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		_pull.add_theme_color_override(key, Color("5a1a00"))
+	_pull.add_theme_constant_override("outline_size", 0)
 	_pull.pressed.connect(_on_pull)
 	box.add_child(_pull)
-	return box.get_parent()
+	box.add_child(AhStyle.text("Spend 300 coins today: earn a FREE badge!", 14, Color("ffd0e2"),
+		HORIZONTAL_ALIGNMENT_CENTER))
+	return bezel
+
+
+func _screen_backdrop() -> Control:
+	var back := AhStyle.gradient_rect(Color("3b0a5c"), Color("8a1a6b"), Color("f2753a"), 38.0)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return back
 
 
 func _history() -> Control:
-	var box := _panel(330)
-	_heading(box, "YOUR PULLS")
+	var column := _column(380)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	var head := AhStyle.eyebrow("Your pulls", AhStyle.ICE, 16, 4)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	column.add_child(head)
 	_log = VBoxContainer.new()
-	box.add_child(_log)
-	return box.get_parent()
+	_log.add_theme_constant_override("separation", 14)
+	column.add_child(_log)
+	_empty = AhStyle.text("Nothing yet. The banner is watching you.", 18, AhStyle.MUTED,
+		HORIZONTAL_ALIGNMENT_LEFT, true)
+	column.add_child(_empty)
+	var down := Button.new()
+	down.text = "PUT THE PHONE DOWN"
+	down.custom_minimum_size = Vector2(0, 56)
+	AhStyle.style_pill_button(down, AhStyle.GOLD, true, 20)
+	down.pressed.connect(_finish)
+	column.add_child(down)
+	return column
+
+
+func _prize_style(edge: Color, fill: Color) -> StyleBoxFlat:
+	var look := AhStyle.glass(edge, 24, 0.7, fill)
+	look.set_border_width_all(4)
+	look.shadow_size = 26
+	look.set_content_margin_all(20)
+	return look
 
 
 func _on_pull() -> void:
@@ -158,35 +253,48 @@ func _on_pull() -> void:
 	if result.has("relic"):
 		_relic = StringName(str(result.relic))
 	var tier := str(result.tier)
-	_tier.text = tier.to_upper()
-	_tier.add_theme_color_override("font_color", TIER_COLOUR[tier])
-	_prize.text = str(result.line)
-	_tease.text = TEASE[tier]
+	_show_prize(tier.to_upper(), str(result.line), TEASE[tier], TIER_COLOUR[tier], TIER_FILL[tier])
 	_tier.pivot_offset = _tier.size * 0.5
-	_tier.scale = Vector2(1.3, 1.3)
-	create_tween().tween_property(_tier, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+	_prize.pivot_offset = _prize.size * 0.5
+	_prize.scale = Vector2(1.25, 1.25)
+	create_tween().tween_property(_prize, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK)
 	Audio.play_sfx(&"ui_press")
-	var entry := Label.new()
-	entry.text = "%s: %s" % [tier.capitalize(), result.line]
-	entry.add_theme_color_override("font_color", TIER_COLOUR[tier])
+	var entry := PanelContainer.new()
+	var look := AhStyle.flat(AhStyle.NAVY, TIER_COLOUR[tier], 12, 0)
+	look.border_width_left = 5
+	look.content_margin_left = 18
+	look.content_margin_right = 18
+	look.content_margin_top = 14
+	look.content_margin_bottom = 14
+	entry.add_theme_stylebox_override("panel", look)
+	entry.add_child(AhStyle.text("%s: %s" % [tier.capitalize(), result.line], 19, Color.WHITE,
+		HORIZONTAL_ALIGNMENT_LEFT, true))
 	_log.add_child(entry)
 	_log.move_child(entry, 0)
-	while _log.get_child_count() > 6:
+	while _log.get_child_count() > 5:
 		_log.get_child(_log.get_child_count() - 1).free()
 	_refresh()
 
 
+func _show_prize(tier: String, line: String, tease: String, edge: Color, fill: Color) -> void:
+	_tier.text = tier
+	_tier.add_theme_color_override("font_color", edge)
+	_prize.text = line
+	_tease.text = tease
+	_prize_card.add_theme_stylebox_override("panel", _prize_style(edge, fill))
+
+
 func _refresh() -> void:
 	var left := AfterHours.pulls_to_pity(Game.run)
-	_pity.text = "PITY %d / %d. %s Carries over for the whole run." % [Game.run.gacha_pity,
-		AfterHours.PITY_PULLS,
-		"Next pull is a guaranteed relic." if left <= 1 else "Relic guaranteed in %d pulls." % left]
+	_pity.text = "%d / %d" % [Game.run.gacha_pity, AfterHours.PITY_PULLS]
+	_pity_note.text = "%s Carries over for the whole run." % \
+		("Next pull is a guaranteed relic." if left <= 1 else "Relic guaranteed in %d pulls." % left)
 	_pity_bar.value = Game.run.gacha_pity
+	_spent_label.text = "Tonight: %d coins spent on Fortune Tap." % _spent
 	if _results.is_empty():
-		_tier.text = "READY"
-		_prize.text = "Tap to pull"
-		_tease.text = "Today's luck: VERY HIGH"
-	_pull.text = "Pull x1 · %d Coins" % AfterHours.pull_cost(Game.run)
+		_show_prize("READY", "Tap to pull", "Today's luck: VERY HIGH", READY_EDGE, TIER_FILL["ready"])
+	_empty.visible = _results.is_empty()
+	_pull.text = "PULL ×1 · %d COINS" % AfterHours.pull_cost(Game.run)
 	_pull.disabled = not AfterHours.can_pull(Game.run)
 
 
