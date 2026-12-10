@@ -92,7 +92,7 @@ func _draw() -> void:
 	var top := _top()
 	var height := view.y - top
 	var ky := height / ElevatorRules.SHEET_H
-	var cycle := fposmod(_clock / ElevatorRules.IDLE_PERIOD, 1.0)
+	var cycle := ElevatorRules.cycle_at(_clock)
 	var fraction := ElevatorRules.door_fraction(ElevatorRules.parked_fraction(on_map), closure)
 	var amber := 0.0
 	if idle_mode:

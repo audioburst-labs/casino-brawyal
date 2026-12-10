@@ -26,7 +26,11 @@ const NUDGE_MAP_PX := 11.0
 const MAP_MARGIN := 0.035
 
 ## The twitch repeats this often (the mock's default; 3 and 8 were the options).
-const IDLE_PERIOD := 5.0
+const IDLE_PERIOD := 10.0
+## The twitch itself always takes this long, whatever the gap: `twitch` and
+## `flash` are fractions of this base cycle, so a longer period only lengthens
+## the quiet before it (designer, patch 1.35: every 10 s, it was 5).
+const TWITCH_CYCLE := 5.0
 ## At rest the doors sit in shadow, like the drapes in Act I.
 const IDLE_SHADE := 0.55
 
@@ -118,3 +122,10 @@ static func knock(t: float) -> float:
 ## Each door's width as a fraction of the screen, from parked to half.
 static func door_fraction(parked: float, closure: float) -> float:
 	return parked + (0.5 - parked) * closure
+
+
+## Where the idle clock is in the twitch's base cycle: 0 while the doors rest,
+## then the same 5 s cycle at the END of each `IDLE_PERIOD`.
+static func cycle_at(clock: float) -> float:
+	var local := fposmod(clock, IDLE_PERIOD)
+	return maxf(0.0, local - (IDLE_PERIOD - TWITCH_CYCLE)) / TWITCH_CYCLE

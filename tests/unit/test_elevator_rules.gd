@@ -68,3 +68,12 @@ func test_stickers_are_the_four_suits_plus_the_office_ones() -> void:
 	for suit in ["spade", "heart", "club", "diamond"]:
 		assert_has(kinds, "suit_" + suit)
 	assert_has(kinds, "hate_my_job")
+
+
+func test_the_idle_twitch_comes_every_ten_seconds_and_lasts_five_seconds_of_cycle() -> void:
+	assert_eq(ElevatorRules.IDLE_PERIOD, 10.0)
+	assert_eq(ElevatorRules.cycle_at(0.0), 0.0)
+	assert_eq(ElevatorRules.cycle_at(4.9), 0.0, "quiet for the first five seconds")
+	assert_almost_eq(ElevatorRules.cycle_at(7.5), 0.5, 0.001)
+	assert_gt(ElevatorRules.twitch(ElevatorRules.cycle_at(8.95)), 0.9, "the bump lands late in the cycle")
+	assert_almost_eq(ElevatorRules.cycle_at(10.0), 0.0, 0.001, "and the clock wraps")
