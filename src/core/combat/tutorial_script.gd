@@ -43,6 +43,9 @@ static func applies(encounter_number: int, ability_ids: Array) -> bool:
 static func apply(config: Dictionary) -> Dictionary:
 	var out := config.duplicate()
 	out["tutorial"] = true
+	# The walk-through keeps the sheet's numbers: it is scripted around them.
+	out["hp_mult"] = 1.0
+	out["dmg_mult"] = 1.0
 	out["scripted_spins"] = SPINS.duplicate(true)
 	out["first_moves"] = FIRST_MOVES.duplicate()
 	return out

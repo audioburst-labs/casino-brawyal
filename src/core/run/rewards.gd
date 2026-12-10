@@ -17,13 +17,50 @@ static func roll_coins(gold_min: int, gold_max: int, rng: RandomNumberGenerator)
 ## Ace begins the run holding the base version; they are offered like any other.
 static func ability_choices(db: ContentDB, run: RunState,
 		rng: RandomNumberGenerator, count: int = 3) -> Array[StringName]:
-	var pool := upgradeable_pool(db, run)
 	var choices: Array[StringName] = []
-	while choices.size() < count and not pool.is_empty():
-		var index := rng.randi_range(0, pool.size() - 1)
-		choices.append(pool[index])
-		pool.remove_at(index)
+	for offer in ability_offers(db, run, rng, count):
+		choices.append(offer.id)
 	return choices
+
+
+## Act II's silver offers (designer, patch 1.34): each ability offer has a
+## (total encounter number + 5) percent chance to be an ability the hero does
+## not own, already at silver tier. "Total" is the run-wide count, the figure
+## the Encounter Value uses (11 to 20 in Act II), so the odds climb from 16%
+## to 25% as the tower goes up. Act I offers are unchanged.
+static func silver_chance_pct(run: RunState) -> int:
+	if run.act < 2:
+		return 0
+	return run.history.size() + 5
+
+
+## The reward screen's offers: `[{id, tier}]` where `tier` is the tier the
+## card is OFFERED at (0 a new base ability, an owned one's next tier, or 1 for
+## a silver unowned one). `ability_choices` is the same draw without the tier.
+## Each slot rolls the silver chance first and falls back to the ordinary draw
+## when no unowned ability is left; no roll is made when the chance is 0, so
+## Act I seeds draw exactly as before.
+static func ability_offers(db: ContentDB, run: RunState,
+		rng: RandomNumberGenerator, count: int = 3) -> Array[Dictionary]:
+	var pool := upgradeable_pool(db, run)
+	var chance := silver_chance_pct(run)
+	var offers: Array[Dictionary] = []
+	while offers.size() < count and not pool.is_empty():
+		var picked := -1
+		if chance > 0 and rng.randi_range(1, 100) <= chance:
+			var unowned: Array[int] = []
+			for i in pool.size():
+				if not run.ability_ids.has(pool[i]):
+					unowned.append(i)
+			if not unowned.is_empty():
+				picked = unowned[rng.randi_range(0, unowned.size() - 1)]
+				offers.append({"id": pool[picked], "tier": 1})
+		if picked < 0:
+			picked = rng.randi_range(0, pool.size() - 1)
+			var id := pool[picked]
+			offers.append({"id": id, "tier": run.ability_tier(id) + 1 if run.ability_ids.has(id) else 0})
+		pool.remove_at(picked)
+	return offers
 
 
 ## Shared by the reward screen and the shop so the two can never drift.

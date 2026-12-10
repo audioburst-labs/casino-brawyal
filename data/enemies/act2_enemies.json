@@ -20,8 +20,8 @@
     {
       "id": "aggressive_workstation",
       "name": "Aggressive Workstation",
-      "hp_min": 14,
-      "hp_max": 16,
+      "hp_min": 19,
+      "hp_max": 21,
       "brain": {"type": "sequence", "steps": ["keyboard_smash"]},
       "moves": {
         "keyboard_smash": {"intent": {"instances": 3, "per_hit": 2}}
@@ -30,8 +30,8 @@
     {
       "id": "scared_employee",
       "name": "Scared Employee",
-      "hp_min": 14,
-      "hp_max": 16,
+      "hp_min": 9,
+      "hp_max": 11,
       "passive": {"type": "work_addiction"},
       "brain": {"type": "sequence", "steps": ["back_to_work"]},
       "moves": {

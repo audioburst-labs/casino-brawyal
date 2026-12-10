@@ -50,8 +50,8 @@ func test_encounter_factory_builds_valid_combat_configs() -> void:
 		run.record_visit(&"combat")
 	# An Elite is its own fight against a mini-boss, not a buffed lineup.
 	var elite := EncounterFactory.combat_config(_db, run, rng, {"type": &"elite"})
-	assert_eq(elite.hp_mult, 1.0)
-	assert_eq(elite.dmg_mult, 1.0)
+	assert_eq(elite.hp_mult, EncounterFactory.ENEMY_SCALE)
+	assert_eq(elite.dmg_mult, EncounterFactory.ENEMY_SCALE)
 	assert_eq((elite.enemies as Array).size(), 1)
 	assert_has([&"chip_golem", &"loan_shark"], elite.enemies[0])
 	assert_gte(int(elite.gold_min), 77)

@@ -91,9 +91,10 @@ static func _play_combat(db: ContentDB, run: RunState, rng: GameRng,
 		return true
 	run.coins += Rewards.roll_coins(
 		int(config.gold_min), int(config.gold_max), rng.stream(&"rewards"))
-	var choices := Rewards.ability_choices(db, run, rng.stream(&"rewards"))
-	if not choices.is_empty():
-		run.acquire_ability(choices[choice_rng.randi_range(0, choices.size() - 1)])
+	var offers := Rewards.ability_offers(db, run, rng.stream(&"rewards"))
+	if not offers.is_empty():
+		var taken: Dictionary = offers[choice_rng.randi_range(0, offers.size() - 1)]
+		run.acquire_ability(taken.id, int(taken.tier) if not run.ability_ids.has(taken.id) else 0)
 	if option.type in [&"elite", &"boss", &"mid_boss"]:
 		var relic := Rewards.random_unowned_relic(db, run, rng.stream(&"rewards"))
 		if relic != &"":

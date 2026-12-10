@@ -10,6 +10,11 @@ extends RefCounted
 
 const MAX_NORMAL_STAGE := 5
 
+## Difficulty (designer, patch 1.34): every enemy's health and damage is the
+## sheet's number times this. The data stays the sheet's, so a sheet sync is still
+## a straight transcription; the sim multiplies at spawn and when a move is built.
+const ENEMY_SCALE := 1.3
+
 
 static func stage_for_encounter(encounter: int) -> int:
 	if encounter <= 1:
@@ -23,8 +28,8 @@ static func combat_config(db: ContentDB, run: RunState,
 	# the lineup ladder is counted inside the act.
 	var encounter := run.history.size()
 	var lineup_stage := stage_for_encounter(run.current_stop())
-	var hp_mult := 1.0
-	var dmg_mult := 1.0
+	var hp_mult := ENEMY_SCALE
+	var dmg_mult := ENEMY_SCALE
 	if option.type == &"boss":
 		lineup_stage = ContentDB.BOSS_STAGE
 	var lineups: Array[Dictionary]

@@ -181,18 +181,24 @@ func can_upgrade(id: StringName) -> bool:
 ##
 ## A duplicate upgrades instead of stacking (doc v0.19) — the hero never holds
 ## two copies of the same ability.
-func acquire_ability(id: StringName) -> void:
+func acquire_ability(id: StringName, tier: int = 0) -> void:
 	if ability_ids.has(id):
 		ability_tiers[id] = mini(ability_tier(id) + 1, ContentDB.MAX_TIER)
 		return
+	# A new ability may arrive already upgraded (Act II's silver offers).
+	var start_tier := clampi(tier, 0, ContentDB.MAX_TIER)
 	if equipped_ids.size() < EQUIP_CAP:
 		ability_ids.append(id)
 		equipped_ids.append(id)
+		if start_tier > 0:
+			ability_tiers[id] = start_tier
 		return
 	if trash_id != &"":
 		_forget(trash_id)
 	ability_ids.append(id)
 	trash_id = id
+	if start_tier > 0:
+		ability_tiers[id] = start_tier
 	needs_loadout = true
 
 

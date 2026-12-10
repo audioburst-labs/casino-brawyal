@@ -1103,9 +1103,10 @@ func _curse_bites(suit: StringName) -> void:
 	for enemy in enemies:
 		if not enemy.is_alive() or enemy.curse != suit or _passive_type(enemy) != "cursed_slot":
 			continue
-		var hp_lost: int = hero.take_damage(int(_passive_of(enemy).get("damage", 2)))
+		var curse_damage := int(round(int(_passive_of(enemy).get("damage", 2)) * _dmg_mult))
+		var hp_lost: int = hero.take_damage(curse_damage)
 		emit_event(&"damage_dealt", {"source": enemy.id, "target": hero.id,
-			"amount": int(_passive_of(enemy).get("damage", 2)), "hp_lost": hp_lost,
+			"amount": curse_damage, "hp_lost": hp_lost,
 			"blocked": hero.last_absorbed, "curse": suit})
 		_check_hero_death()
 		if phase == Phase.ENDED:

@@ -158,7 +158,7 @@ func test_elites_replace_hard_combat_end_to_end() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var config := EncounterFactory.combat_config(_db, run, rng, {"type": &"elite"})
-	assert_eq(config.hp_mult, 1.0, "no buffed variant any more")
+	assert_eq(config.hp_mult, EncounterFactory.ENEMY_SCALE, "no buffed variant, only the difficulty scale")
 	assert_eq((config.enemies as Array).size(), 1)
 	assert_has([&"chip_golem", &"loan_shark"], config.enemies[0])
 

@@ -74,7 +74,10 @@ func setup(args: Dictionary) -> void:
 	elif str(args.get("kpi", "")) == "write_up":
 		tiles.add_child(_write_up_tile())
 
-	var choices := Rewards.ability_choices(Db.content, Game.run, reward_rng)
+	var offers := Rewards.ability_offers(Db.content, Game.run, reward_rng)
+	var choices: Array[StringName] = []
+	for offer in offers:
+		choices.append(offer.id)
 	if not choices.is_empty():
 		content.add_child(_choose_rule())
 		var gap := Control.new()   # room for the tags that hang over the cards' top edge
@@ -84,8 +87,8 @@ func setup(args: Dictionary) -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 44)
 		content.add_child(row)
-		for ability_id: StringName in choices:
-			row.add_child(_build_ability_card(ability_id))
+		for offer in offers:
+			row.add_child(_build_ability_card(offer.id, int(offer.tier)))
 		if hand_full_warning(Game.run, choices):
 			add_child(_full_hand_note())
 
@@ -203,10 +206,11 @@ func _full_hand_note() -> Control:
 ## One choice. The whole card is the button. An ability already owned shows what
 ## it would become, with the glowing ring and a tag naming the step; a new one
 ## says NEW.
-func _build_ability_card(ability_id: StringName) -> Button:
+## `shown_tier` is the tier the card is offered at: 0 a new base ability, an owned
+## one's next tier, or 1 for Act II's silver offer (an unowned ability).
+func _build_ability_card(ability_id: StringName, shown_tier: int) -> Button:
 	var owned := Game.run.ability_ids.has(ability_id)
-	var tier := Game.run.ability_tier(ability_id)
-	var shown_tier := tier + 1 if owned else 0
+	var silver_new := not owned and shown_tier > 0
 	var def := Db.content.get_ability(ability_id, shown_tier)
 
 	var card := Button.new()
@@ -214,7 +218,7 @@ func _build_ability_card(ability_id: StringName) -> Button:
 	card.flat = true
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	card.pressed.connect(_pick_ability.bind(ability_id))
+	card.pressed.connect(_pick_ability.bind(ability_id, shown_tier))
 	card.pivot_offset = card.custom_minimum_size * 0.5
 	card.mouse_entered.connect(func() -> void:
 		create_tween().tween_property(card, "scale", Vector2(1.04, 1.04), 0.1))
@@ -222,9 +226,9 @@ func _build_ability_card(ability_id: StringName) -> Button:
 		create_tween().tween_property(card, "scale", Vector2.ONE, 0.12))
 	card.add_child(AbilityCard.preview(def, CARD_SCALE))
 
-	if owned:
+	if owned or silver_new:
 		card.add_child(TierStyle.glow_ring(shown_tier))
-	card.add_child(_tag(upgrade_tag() if owned else "NEW", owned, shown_tier))
+	card.add_child(_tag(upgrade_tag() if owned else ("NEW SILVER" if silver_new else "NEW"), owned or silver_new, shown_tier))
 	return card
 
 
@@ -258,7 +262,7 @@ func _tag(text: String, upgrade: bool, tier: int) -> Control:
 	return holder
 
 
-func _pick_ability(ability_id: StringName) -> void:
+func _pick_ability(ability_id: StringName, shown_tier: int = 0) -> void:
 	Audio.play_sfx(&"reward_pick")
-	Game.run.acquire_ability(ability_id)
+	Game.run.acquire_ability(ability_id, shown_tier)
 	Game.encounter_finished()
