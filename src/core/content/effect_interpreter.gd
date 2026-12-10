@@ -44,10 +44,13 @@ static func execute(effects: Array[Dictionary], sim: CombatSim,
 				# The River: "for each ability that is expended for the turn". The
 				# River itself counts - `abilities_fired_this_round` is incremented
 				# before effects run - so it can never deal nothing.
-				var each := int(effect.get("amount", 0)) * sim.abilities_fired_this_round
+				# One hit of the printed amount per expended ability (sheet: "Deal 12.
+				# For each expended ability, Repeat 1."), so Strength, Weak and Vulnerable
+				# work on every hit. It used to be ONE lump of 12 x N that they touched once.
+				var hits := sim.abilities_fired_this_round
 				var had_rage_river := source.has_status(&"rage")
 				for recipient in _damage_targets(effect, sim, target):
-					_deal_damage(each, 1, sim, source, recipient)
+					_deal_damage(int(effect.get("amount", 0)), hits, sim, source, recipient)
 				_spend_rage(sim, source, had_rage_river)
 			"damage_bonus_pct":
 				# All In: everything the hero throws for the rest of this turn.

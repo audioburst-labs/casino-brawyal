@@ -29,7 +29,7 @@
     {
       "id": "strength",
       "name": "Strength",
-      "text": "Adds bonus damage to every hit. Negative Strength removes damage."
+      "text": "Increase damage dealt by X."
     },
     {
       "id": "stun",

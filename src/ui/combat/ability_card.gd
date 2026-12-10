@@ -671,10 +671,15 @@ func _show_laid_off(rounds: int) -> void:
 	modulate = Color(0.55, 0.5, 0.55)
 
 
+## Shadowed once an ability has no use left this turn or fight (or is laid off).
+func resting_modulate() -> Color:
+	return Color(0.6, 0.58, 0.55) if _state.exhausted() else Color.WHITE
+
+
 func refresh(highlight_suit: StringName = &"") -> void:
 	set_glowing(wants_glow(_state.def, _sim))
 	_highlight_suit = highlight_suit
-	modulate = Color(0.6, 0.58, 0.55) if _state.exhausted() else Color.WHITE
+	modulate = resting_modulate()
 	_show_laid_off(_state.laid_off)
 	for slot in _sockets.size():
 		_render_socket(slot, _state.filled[slot])
@@ -992,7 +997,9 @@ func flash_fire() -> void:
 	modulate = Color(1.8, 1.6, 1.0)
 	scale = Vector2(1.08, 1.08)
 	pivot_offset = size * 0.5
-	tween.tween_property(self, "modulate", Color.WHITE, 0.35)
+	# Settles on the card's resting look, so a use-limited ability goes dim the
+	# moment it fires instead of waiting for the next refresh (patch 1.34).
+	tween.tween_property(self, "modulate", resting_modulate(), 0.35)
 	tween.parallel().tween_property(self, "scale", Vector2.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

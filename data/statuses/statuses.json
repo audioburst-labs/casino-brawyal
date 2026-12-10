@@ -41,7 +41,7 @@
       "name": "Strength",
       "stack_mode": "intensity",
       "kind": "buff",
-      "description": "Adds bonus damage to every hit. Negative Strength removes damage."
+      "description": "Increase damage dealt by X."
     },
     {
       "id": "stun",

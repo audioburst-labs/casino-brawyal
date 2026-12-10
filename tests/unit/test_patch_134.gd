@@ -129,3 +129,26 @@ func test_silver_arrives_in_the_trash_when_the_hand_is_full() -> void:
 	run.acquire_ability(&"the_river", 1)
 	assert_eq(run.trash_id, &"the_river")
 	assert_eq(run.ability_tier(&"the_river"), 1)
+
+
+# ------------------------------------------------------------------ patch 1.33 notes
+
+func test_strength_reads_as_the_sheet_does() -> void:
+	assert_eq(_db.get_keyword(&"strength").text, "Increase damage dealt by X.")
+	assert_eq(_db.get_status(&"strength").description, "Increase damage dealt by X.")
+
+
+## The River is one hit of its amount per expended ability, so Strength lifts
+## every hit rather than the lump once.
+func test_the_river_adds_strength_to_every_repeat() -> void:
+	var sim := CombatSim.new(_db, {"hero": &"ace", "hero_hp": 80, "hero_max_hp": 80,
+		"abilities": [&"the_river", &"card_sling"], "enemies": [&"bouncer"], "seed": 3})
+	sim.begin_round()
+	sim.hero.apply_status(&"strength", 2)
+	var enemy := sim.enemies[0]
+	var start := enemy.hp
+	for placement: Array in [[&"club", 1, 0], [&"heart", 0, 0], [&"club", 0, 1]]:
+		sim.tray.add(placement[0], 1)
+		assert_true(sim.assign_chip(placement[0], placement[1], placement[2]))
+	# Card Sling 6+2, then The River: two expended abilities, two hits of 12+2.
+	assert_eq(start - enemy.hp, 8 + 2 * 14)
