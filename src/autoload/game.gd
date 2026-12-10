@@ -103,8 +103,9 @@ func _swap_screen(scene_path: String, args: Dictionary) -> void:
 		live_hp = -1
 	# Every screen has a theme (patch 0.120; `test_screen_music.gd` proves no
 	# screen ships silent). `args.music` overrides it: the boss fight.
-	Audio.play_music(ScreenMusic.track_for(scene_path, args))
-	Audio.play_ambience(ScreenMusic.ambience_for(scene_path))
+	var act := run.act if run != null else 1
+	Audio.play_music(ScreenMusic.track_for(scene_path, args, act))
+	Audio.play_ambience(ScreenMusic.ambience_for(scene_path, act))
 	var screen: Node = load(scene_path).instantiate()
 	_screen_root.add_child(screen)
 	if not args.is_empty() and screen.has_method("setup"):

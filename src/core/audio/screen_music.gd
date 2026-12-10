@@ -34,14 +34,27 @@ const AMBIENT_SCREENS := [
 
 ## `args.music` wins when it names a real theme (the boss fight opens the
 ## combat screen with `{music: "boss"}`); otherwise the screen's own theme.
-static func track_for(scene_path: String, args: Dictionary = {}) -> StringName:
+##
+## From Act II on, the office plays its own version of every in-run theme (the
+## menu, victory and defeat keep the casino's). `act` defaults to 1.
+static func track_for(scene_path: String, args: Dictionary = {}, act: int = 1) -> StringName:
 	var override := StringName(str(args.get("music", "")))
+	var track: StringName = &""
 	if override != &"" and SoundBank.MUSIC_IDS.has(override):
-		return override
-	return TRACKS.get(scene_path.get_file().get_basename(), &"")
+		track = override
+	else:
+		track = TRACKS.get(scene_path.get_file().get_basename(), &"")
+	if act >= 2:
+		var office := StringName("office_%s" % track)
+		if SoundBank.OFFICE_MUSIC_IDS.has(office):
+			return office
+	return track
 
 
-static func ambience_for(scene_path: String) -> StringName:
+## The casino-floor room tone is wrong in an office, so Act II has none.
+static func ambience_for(scene_path: String, act: int = 1) -> StringName:
+	if act >= 2:
+		return &""
 	if AMBIENT_SCREENS.has(scene_path.get_file().get_basename()):
 		return &"amb_casino_floor"
 	return &""

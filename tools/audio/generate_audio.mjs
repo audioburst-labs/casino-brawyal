@@ -17,7 +17,7 @@
 // gives. After a run, reimport from PowerShell:
 //   tools\godot\Godot_v4.5.2-stable_win64_console.exe --headless --path . --import --quit
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -51,7 +51,7 @@ const option = (name) => {
 
 function outPath(asset, variant = 0) {
   const stem = variant > 0 ? `${asset.id}_${variant}` : asset.id;
-  return join(projectRoot, ROOT, asset.category, `${stem}.ogg`);
+  return join(projectRoot, ROOT, asset.category, `${stem}.${asset.ext ?? "ogg"}`);
 }
 
 function takes(asset) {
@@ -80,6 +80,13 @@ function durationOf(path) {
 // LOOP_SEAM_SEC is crossfaded into the head, so `loop = true` in Godot does
 // not click at the join.
 function finish(rawPath, asset, out) {
+  // `"ext": "mp3"` assets (the Act II themes) ship as the service returned them:
+  // no encoder on the dev machine, so no trim, seam or loudness pass.
+  if (asset.ext === "mp3") {
+    mkdirSync(dirname(out), { recursive: true });
+    copyFileSync(rawPath, out);
+    return;
+  }
   const work = join(tmpdir(), `cb_audio_${process.pid}`);
   mkdirSync(work, { recursive: true });
   const trimmed = join(work, "trimmed.wav");

@@ -18,6 +18,14 @@ const DEFAULT_VARIANCE := 0.06
 ## One looping theme per screen type; `ScreenMusic` maps screens onto these.
 const MUSIC_IDS: Array[StringName] = [
 	&"menu", &"map", &"combat", &"boss", &"shop", &"story", &"victory", &"defeat",
+	# Act II, the office (patch 1.34): the casino's lounge band as warped muzak.
+	&"office_map", &"office_combat", &"office_boss", &"office_shop", &"office_story",
+]
+
+## The Act II themes. They ship as MP3, like the room tone: this machine has no
+## encoder to turn the service's MP3 into OGG.
+const OFFICE_MUSIC_IDS: Array[StringName] = [
+	&"office_map", &"office_combat", &"office_boss", &"office_shop", &"office_story",
 ]
 
 const AMBIENCE_IDS: Array[StringName] = [&"amb_casino_floor"]
@@ -78,7 +86,7 @@ static func path_for(id: StringName, variant := 0) -> String:
 	# The room tone ships as MP3 (1.23): the audio service hands back MP3 even when
 	# WAV is asked for, and this machine has no encoder to turn it into OGG. Godot
 	# loops an MP3 stream through the same `loop` property the OGG loops use.
-	var extension := "mp3" if category == "ambience" else "ogg"
+	var extension := "mp3" if category == "ambience" or OFFICE_MUSIC_IDS.has(id) else "ogg"
 	return "%s/%s/%s.%s" % [ROOT, category, stem, extension]
 
 

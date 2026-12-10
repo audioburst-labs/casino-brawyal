@@ -4,9 +4,10 @@ extends GutTest
 ## internally consistent and to answer for an unknown id without throwing.
 
 
-func test_the_eight_screen_themes_are_the_music_ids() -> void:
+func test_the_screen_themes_and_the_office_themes_are_the_music_ids() -> void:
 	assert_eq(SoundBank.MUSIC_IDS, [&"menu", &"map", &"combat", &"boss",
-		&"shop", &"story", &"victory", &"defeat"] as Array[StringName])
+		&"shop", &"story", &"victory", &"defeat", &"office_map", &"office_combat",
+		&"office_boss", &"office_shop", &"office_story"] as Array[StringName])
 
 
 func test_ids_are_unique_across_every_list() -> void:

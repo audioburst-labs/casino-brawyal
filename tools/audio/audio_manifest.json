@@ -20,6 +20,17 @@
     {"id": "defeat", "category": "music", "loop": true, "seconds": 60,
      "prompt": "Losing the run. A slow sorrowful blues: a lonely muted trumpet over sparse piano and bowed bass, the room emptying out. Dignified rather than tragic."},
 
+    {"id": "office_map", "category": "music", "loop": true, "seconds": 90, "ext": "mp3",
+     "prompt": "ACT II, the office: warped elevator and hold music for a dark, gloomy, soulless corporate office at night, the casino's lounge band repurposed as office muzak. Soft lounge jazz on electric piano and vibraphone, slowed and slightly detuned, tape wobble, drowned in reverb, a cheerful corporate tune slowly decaying into something sad and creepy, dull bossa nova brushes barely there. Between fights: slow and weary, sparse walking bass, brushed ride, vibraphone comping a few notes at a time, electric piano chords sinking out of tune. Restless and empty."},
+    {"id": "office_combat", "category": "music", "loop": true, "seconds": 90, "ext": "mp3",
+     "prompt": "ACT II, the office: the same warped lounge muzak (electric piano, vibraphone, tape wobble, reverb) turned oppressive for a fight. About 100 bpm, a dull driving electric bass, dry brushed snare and a tapped woodblock like a ticking clock, vibraphone stabs, electric piano riffs gone sour. Tense and relentless, never frantic."},
+    {"id": "office_boss", "category": "music", "loop": true, "seconds": 100, "ext": "mp3",
+     "prompt": "ACT II, the office: the warped lounge muzak as a boss theme for the CEO of the company. Slower, heavier, colder: a polite menacing bossa pulse, deep sub bass, low detuned synth brass pads, tremolo strings, the vibraphone gone icy, a lone electric piano repeating a threatening corporate jingle. Hold music turned into a threat."},
+    {"id": "office_shop", "category": "music", "loop": true, "seconds": 80, "ext": "mp3",
+     "prompt": "ACT II, the office: the shop and the after-hours games. Bland and cheerful at first glance, bouncy muzak on vibraphone and glockenspiel, plucked bass, light brushes, a cheesy flute, but warped with tape wobble and a faint wrongness, like an office party nobody wants to be at."},
+    {"id": "office_story", "category": "music", "loop": true, "seconds": 80, "ext": "mp3",
+     "prompt": "ACT II, the office: a quiet moment in the empty office, a rest, a treasure, a strange story. Intimate and lonely, a solo electric piano with a vibraphone far back, a muted trumpet answering now and then, long reverb, a faint electrical hum. Sad, hollow and reflective."},
+
     {"id": "amb_casino_floor", "category": "ambience", "loop": true, "seconds": 45,
      "prompt": "Quiet casino floor room tone: slot machines being played far away, soft muffled electronic reel chimes and gentle spinning ticks, faint low coin payouts, a distant low murmur, air conditioning hum. Very soft and unobtrusive, low intensity, no sudden loud sounds, no clinking of chips, no cheers, steady and loopable."},
 
