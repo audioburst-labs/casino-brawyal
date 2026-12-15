@@ -765,17 +765,7 @@ func _refresh_description() -> void:
 		for base: int in block_amounts(_state.def):
 			if not previews.has(base):
 				previews[base] = _sim.preview_block(base)
-		var amounts: Array[int] = []
-		for base: int in previews:
-			amounts.append(base)
-		amounts.sort()
-		amounts.reverse()
-		for base: int in amounts:
-			var modified: int = previews[base]
-			if modified == base:
-				continue
-			var tint := "#6ee06e" if modified > base else "#e06e6e"
-			text = _replace_number(text, base, "[color=%s]%d[/color]" % [tint, modified])
+		text = _replace_numbers(text, previews)
 	# Measured against what actually renders: a buffed figure can be a glyph
 	# wider than the plain one and overflow the fixed band (patch 0.20).
 	text = italicise_usable(text)
@@ -787,6 +777,39 @@ func _refresh_description() -> void:
 	var lines := balanced_lines(body_font(), size, text.split(" ", false), text_width())
 	_description.text = "[center]%s[/center]" % "
 ".join(lines)
+
+
+## Rewrites every printed figure in ONE pass over the original text: a figure
+## whose preview is another figure's base (Double Down under Weak: 18 becomes
+## 14 while 14 becomes 11) used to be swapped twice, because the second swap
+## matched the number the first had just written, and both read 11. Digits
+## inside a [tag] are never touched.
+static func _replace_numbers(text: String, previews: Dictionary) -> String:
+	var out := ""
+	var i := 0
+	var in_tag := false
+	while i < text.length():
+		var glyph := text[i]
+		if glyph == "[":
+			in_tag = true
+		elif glyph == "]":
+			in_tag = false
+		if not in_tag and glyph >= "0" and glyph <= "9":
+			var j := i
+			while j < text.length() and text[j] >= "0" and text[j] <= "9":
+				j += 1
+			var base := int(text.substr(i, j - i))
+			var modified: int = previews.get(base, base)
+			if modified == base:
+				out += text.substr(i, j - i)
+			else:
+				var tint := "#6ee06e" if modified > base else "#e06e6e"
+				out += "[color=%s]%d[/color]" % [tint, modified]
+			i = j
+			continue
+		out += glyph
+		i += 1
+	return out
 
 
 ## Swaps whole numbers only, so "10" never matches inside "100" and never
