@@ -599,7 +599,7 @@ func _build_layout() -> void:
 	# Grounding mock (not live yet): CB_DEBUG_GROUND=1 puts the office carpet
 	# under the fighters' feet and adds contact shadows.
 	if in_office and OS.get_environment("CB_DEBUG_GROUND") == "1":
-		_backdrop.fit_floor(1.2, 0.47, 0.645)
+		_backdrop.fit_floor(1.0, 0.47, 0.62)
 		UnitView.contact_shadows = true
 	_background = _backdrop.painting
 	# Held back so the fighters and the cards read against it (patch 0.20).

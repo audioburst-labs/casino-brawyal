@@ -160,6 +160,7 @@ func _apply_ground() -> void:
 	var k := _ground.x
 	var a := a0 * k
 	var b := _ground.y * size.y - a * (_ground.z * ih)  # row where the painting starts
+	b = clampf(b, size.y - a * ih, 0.0)  # never show an empty edge
 	painting.pivot_offset = Vector2(size.x * 0.5, 0.0)
 	painting.scale = Vector2(k, k)
 	painting.position = Vector2(0.0, b - k * b0)
