@@ -31,6 +31,9 @@ var damage_bonus_pct := 0.0
 var gone := false
 ## The suit a Prototype's Cursed Slot raffled this round, or &"".
 var curse: StringName = &""
+## Coins this enemy has taken from Ace's purse (Head of Monetization); it
+## pays them back when it dies.
+var coins_held := 0
 
 func _init(actor_id: StringName, definition_id: StringName, name_text: String,
 		hit_points: int, hero: bool = false) -> void:

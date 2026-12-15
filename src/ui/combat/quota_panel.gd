@@ -134,6 +134,9 @@ func _edge() -> Color:
 			return MET_COLOR
 		State.FAILED:
 			return FAIL_COLOR
+	# Green the moment the terms are reached, not only when Pass checks them.
+	if done >= need and need > 0:
+		return MET_COLOR
 	return NeonPalette.current().tube
 
 

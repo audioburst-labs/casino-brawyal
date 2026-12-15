@@ -63,6 +63,11 @@ static func ability_offers(db: ContentDB, run: RunState,
 	return offers
 
 
+## Abilities switched off by the designer (patch 1.34: Pay Line). They stay in
+## the content so an old save holding one still loads, but are never offered.
+const DISABLED: Array[StringName] = [&"pay_line"]
+
+
 ## Shared by the reward screen and the shop so the two can never drift.
 ## Ace's three starting abilities are offered ONLY as upgrades, and only while
 ## they are still in his loadout: once trashed they never come back (designer,
@@ -70,6 +75,8 @@ static func ability_offers(db: ContentDB, run: RunState,
 static func upgradeable_pool(db: ContentDB, run: RunState) -> Array[StringName]:
 	var pool: Array[StringName] = []
 	for id: StringName in db.all_ability_ids():
+		if DISABLED.has(id):
+			continue
 		var def := db.get_ability(id)
 		if def != null and def.pool == "starter" and not run.equipped_ids.has(id):
 			continue

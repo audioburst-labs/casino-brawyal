@@ -895,7 +895,6 @@ func _run_enemy_phase() -> void:
 		# tick — so a Stun is spent by the very action it skipped (patch 0.22).
 		enemy.on_turn_start()
 		emit_event(&"turn_started", {"actor": enemy.id})
-		_scope_creep_strength(enemy)
 		if enemy.has_status(&"stun"):
 			emit_event(&"enemy_move", {"actor": enemy.id, "skipped": true})
 			enemy.tick_turn_end()
@@ -940,6 +939,9 @@ func _execute_move(enemy: CombatActor, allow_encore: bool) -> void:
 	for i in int(intent.get("gift_chips", 0)):
 		_gift_giver = enemy.id
 		_grant_random_chip(&"gift")
+
+	if int(intent.get("steal_coins", 0)) > 0:
+		_take_coins(enemy, int(intent.get("steal_coins")))
 
 	var summon: Dictionary = intent.get("summon", {})
 	if not summon.is_empty():
@@ -1086,8 +1088,15 @@ func _round_start_passives() -> void:
 		if not enemy.is_alive() or _passive_type(enemy) != "scope_creep":
 			continue
 		var passive := _passive_of(enemy)
-		if _every(passive) and _living_count() < MAX_ENEMIES:
+		if not _every(passive):
+			continue
+		if _living_count() < MAX_ENEMIES:
 			_spawn_enemy(StringName(str(passive.get("ticket", "ticket"))), true, enemy)
+		else:
+			# "When I can't summon, gain 3 Strength instead." (sheet 1.34)
+			var stacks := int(passive.get("strength", 3))
+			enemy.apply_status(&"strength", stacks)
+			emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": stacks})
 
 
 ## Cursed Slot (the Prototype): a suit is raffled each round and decides the move.
@@ -1145,6 +1154,9 @@ func _red_tape() -> void:
 						taken += 1
 				ability.clear()
 			emit_event(&"chips_absorbed", {"actor": enemy.id, "count": taken})
+			# "At 4, Absorb and gain 1 Strength." (sheet 1.34)
+			enemy.apply_status(&"strength", 1)
+			emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": 1})
 			enemy.passive_counter = passive_start(_passive_of(enemy))
 		emit_event(&"passive_counter", {"actor": enemy.id, "value": enemy.passive_counter})
 
@@ -1155,17 +1167,6 @@ func _living_tickets(owner: CombatActor) -> int:
 		return e.is_alive() and e.def_id == ticket).size()
 
 
-## Scope Creep: at the start of its turn, 1 Strength per living Ticket.
-func _scope_creep_strength(enemy: CombatActor) -> void:
-	if _passive_type(enemy) != "scope_creep":
-		return
-	var stacks := _living_tickets(enemy) * int(_passive_of(enemy).get("strength", 1))
-	if stacks <= 0:
-		return
-	enemy.apply_status(&"strength", stacks)
-	emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": stacks})
-
-
 ## Microtransactions (the Head of Monetization): per hit that costs Ace health,
 ## he loses coins and it heals; with no coins left it gains Strength instead.
 func _microtransaction(enemy: CombatActor) -> void:
@@ -1173,18 +1174,28 @@ func _microtransaction(enemy: CombatActor) -> void:
 		return
 	var passive := _passive_of(enemy)
 	if coins_left > 0:
-		var take := mini(coins_left, int(passive.get("coins", 3)))
-		coins_left -= take
-		var landing := {"op": "lose_coins", "amount": take}
-		run_ops.append(landing)
-		emit_event(&"run_effect", landing.duplicate())
-		var amount := int(passive.get("heal", 3))
-		enemy.heal(amount)
-		emit_event(&"healed", {"actor": enemy.id, "amount": amount})
+		_take_coins(enemy, int(passive.get("coins", 20)))
+		var amount := int(passive.get("heal", 0))
+		if amount > 0:
+			enemy.heal(amount)
+			emit_event(&"healed", {"actor": enemy.id, "amount": amount})
 	else:
 		var stacks := int(passive.get("strength", 1))
 		enemy.apply_status(&"strength", stacks)
 		emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": stacks})
+
+
+## Coins the enemy takes from Ace's purse, as many as there are. The Head of
+## Monetization keeps the tally and pays it back when it dies (sheet 1.34).
+func _take_coins(enemy: CombatActor, wanted: int) -> void:
+	var take := mini(coins_left, wanted)
+	if take <= 0:
+		return
+	coins_left -= take
+	enemy.coins_held += take
+	var landing := {"op": "lose_coins", "amount": take}
+	run_ops.append(landing)
+	emit_event(&"run_effect", landing.duplicate())
 
 
 ## Quota X / Audit X (the Floor Manager): the requirement rises 1 per 2 Strength
@@ -1256,6 +1267,13 @@ func _combine_partner(enemy: CombatActor, combine: Dictionary) -> CombatActor:
 func _on_enemy_death(actor: CombatActor) -> void:
 	var own := _passive_of(actor)
 	var own_type := str(own.get("type", ""))
+	if own_type == "microtransactions" and actor.coins_held > 0:
+		# "Gain the coins when I die."
+		var back := {"op": "gain_coins", "amount": actor.coins_held}
+		coins_left += actor.coins_held
+		actor.coins_held = 0
+		run_ops.append(back)
+		emit_event(&"run_effect", back.duplicate())
 	for ally: CombatActor in enemies.duplicate():
 		if ally == actor or not ally.is_alive():
 			continue
@@ -1308,10 +1326,6 @@ func _act_two_intent(enemy: CombatActor, intent: Dictionary, entry: Dictionary) 
 		var t := quota_terms(enemy, terms)
 		entry[kind] = {"need": t.x, "penalty": StatusRules.damage_taken(t.y, hero, _vuln_pct),
 			"done": hero_damage_this_round if kind == "quota" else hero_block_this_round}
-	if _passive_type(enemy) == "scope_creep" and int(intent.get("instances", 0)) > 0:
-		var pending := _living_tickets(enemy) * int(_passive_of(enemy).get("strength", 1))
-		entry["display_per_hit"] = StatusRules.damage_taken(StatusRules.attack_damage(
-			_move_per_hit(enemy, intent) + pending, enemy, _weak_pct), hero, _vuln_pct)
 	var combine: Dictionary = intent.get("combine", {})
 	if not combine.is_empty():
 		entry["combine"] = _combine_partner(enemy, combine) != null

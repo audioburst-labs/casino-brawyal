@@ -27,6 +27,10 @@ var _coins_label: Label
 var _encounter_label: Label
 var _hp_label: Label
 var _last_relic_count := -1
+## Relics that would run under the encounter tab continue on its right side.
+var _relics_overflow: HBoxContainer
+var _relic_icons: Array[TextureRect] = []
+var _relics_on_left := -1
 var _encounter_tab: EncounterTab
 
 
@@ -171,6 +175,10 @@ func _ready() -> void:
 	_relics_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_relics_row.add_theme_constant_override("separation", 10)
 	add_child(_relics_row)
+	_relics_overflow = HBoxContainer.new()
+	_relics_overflow.alignment = BoxContainer.ALIGNMENT_CENTER
+	_relics_overflow.add_theme_constant_override("separation", 10)
+	add_child(_relics_overflow)
 
 	# Portrait and health lead the left group (0.0.111): health used to be
 	# invisible everywhere outside a fight.
@@ -345,6 +353,32 @@ func _process(delta: float) -> void:
 		(BAR_HEIGHT - _relics_row.size.y) * 0.5)
 	_right_row.position = Vector2(view_width - _right_row.size.x - EDGE_PAD,
 		(BAR_HEIGHT - _right_row.size.y) * 0.5)
+	_split_relics(view_width)
+
+
+## Fills the left row up to the encounter tab and puts the rest on the tab's
+## right side, so no relic is ever hidden behind it.
+func _split_relics(view_width: float) -> void:
+	var fixed: int = _relics_row.get_meta("fixed_children", 0)
+	var used := 0.0
+	for index in fixed:
+		used += _relics_row.get_child(index).get_combined_minimum_size().x + 10.0
+	var tab_left := (view_width - _encounter_tab.size.x) * 0.5 - 16.0
+	var slot := ICON_SIZE + 10.0
+	var fit := maxi(0, int(floorf((tab_left - EDGE_PAD - used) / slot)))
+	fit = mini(fit, _relic_icons.size())
+	if fit != _relics_on_left:
+		_relics_on_left = fit
+		for index in _relic_icons.size():
+			var icon := _relic_icons[index]
+			var home: Node = _relics_row if index < fit else _relics_overflow
+			if icon.get_parent() != home:
+				if icon.get_parent() != null:
+					icon.get_parent().remove_child(icon)
+				home.add_child(icon)
+	_relics_overflow.position = Vector2(
+		(view_width + _encounter_tab.size.x) * 0.5 + 16.0,
+		(BAR_HEIGHT - _relics_overflow.size.y) * 0.5)
 
 
 func _refresh_relics() -> void:
@@ -356,6 +390,13 @@ func _refresh_relics() -> void:
 	for index in range(fixed, children.size()):
 		_relics_row.remove_child(children[index])
 		children[index].queue_free()
+	for icon in _relic_icons:
+		if is_instance_valid(icon):
+			if icon.get_parent() != null:
+				icon.get_parent().remove_child(icon)
+			icon.queue_free()
+	_relic_icons.clear()
+	_relics_on_left = -1
 	for relic_id in Game.run.relic_ids:
 		var relic := Db.content.get_relic(relic_id)
 		if relic == null:
@@ -367,7 +408,8 @@ func _refresh_relics() -> void:
 		icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 		icon.tooltip_text = "%s: %s" % [relic.name, relic.description]
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
-		_relics_row.add_child(icon)
+		_relic_icons.append(icon)
+		_relics_overflow.add_child(icon)
 
 
 func _open_layout_tab() -> void:

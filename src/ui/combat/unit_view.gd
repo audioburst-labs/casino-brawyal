@@ -464,6 +464,25 @@ const PASSIVE_TINTS := {
 }
 
 
+## A passive's text read as one long line is hard to scan, so a line goes down
+## once it has MIN_PASSIVE_LINE characters, at the next space (never inside a
+## word). Pure, tested.
+const MIN_PASSIVE_LINE := 50
+
+
+static func wrap_passive(text: String, min_line := MIN_PASSIVE_LINE) -> String:
+	var lines: Array[String] = []
+	var line := ""
+	for word in text.split(" ", false):
+		line = word if line == "" else line + " " + word
+		if line.length() >= min_line:
+			lines.append(line)
+			line = ""
+	if line != "":
+		lines.append(line)
+	return "\n".join(lines)
+
+
 static func passive_icon_path(kind: String) -> String:
 	return "res://assets/icons/passive_%s.png" % kind
 
@@ -482,13 +501,14 @@ func _add_passive_chip() -> void:
 	# the Chip Golem went to "every 30" in the sheet and the tooltip kept
 	# saying 20 for two patches. Break reads `every`, Bust `threshold`.
 	var figure := int(def.passive.get("every", def.passive.get("threshold", 0)))
-	if figure > 0:
-		var keyword_figure := 21 if kind == "bust" else 20
+	if figure > 0 and (kind == "bust" or kind == "break"):
+		var keyword_figure := 21 if kind == "bust" else 30
 		text = text.replace(str(keyword_figure), str(figure))
 	var on_death := str(def.passive.get("mode", "")) == "death"
 	if on_death:
-		text = "When this enemy dies, you get a random chip."
-	var hint := "%s: %s" % [keyword.name if keyword != null else kind.capitalize(), text]
+		text = "When I die, Gift 1."
+	var hint := "%s: %s" % [keyword.name if keyword != null else kind.capitalize(),
+		wrap_passive(text)]
 	var chip := PassiveChip.new()
 	chip.custom_minimum_size = Vector2(50, 64) if kind != "loan" else Vector2(48, 48)
 	chip.tint = tint
@@ -830,6 +850,8 @@ func show_intent(entry: Dictionary) -> void:
 		_add_intent_chunk(&"gift", "%d" % int(intent.get("gift_chips")))
 	if intent.get("absorb", false):
 		_add_intent_chunk(&"absorb", "")
+	if int(intent.get("steal_coins", 0)) > 0:
+		_add_intent_chunk(&"steal", "%d" % int(intent.get("steal_coins")))
 	_show_act_two_intent(entry, intent)
 	var instances := int(entry.get("display_instances", intent.get("instances", 0)))
 	var per_hit := int(entry.get("display_per_hit", intent.get("per_hit", 0)))
@@ -844,6 +866,7 @@ const INTENT_ICONS := {
 	&"attack": "res://assets/icons/intent_attack.png",
 	&"gift": "res://assets/icons/chip_spade.png",
 	&"absorb": "res://assets/icons/fx_explosion.png",
+	&"steal": "res://assets/icons/coin.png",
 	&"summon": "res://assets/icons/intent_summon.png",
 	&"heal_allies": "res://assets/icons/fx_heal.png",
 	&"heal": "res://assets/icons/fx_heal.png",
@@ -853,6 +876,7 @@ const INTENT_HINTS := {
 	&"attack": "Attack: [instances] x [damage per hit].",
 	&"gift": "Gift: you receive this many random chips next turn.",
 	&"absorb": "Absorb: every chip you have placed on an ability is taken.",
+	&"steal": "Steal: takes coins from your purse. You get them back when it dies.",
 	&"summon": "Summon: brings new enemies onto the field.",
 	&"heal_allies": "Heal Allies: restores health to every living enemy.",
 	&"heal": "Heal: this enemy restores its own health.",

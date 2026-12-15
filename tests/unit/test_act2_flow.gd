@@ -126,7 +126,7 @@ func test_path_cooldown_is_kept_per_act() -> void:
 
 func test_the_act_two_shop_costs_half_as_much_again() -> void:
 	var run := _act2_run()
-	assert_eq(int(ShopStock.reel_offer(run).price), 150)
+	assert_eq(int(ShopStock.reel_offer(run).price), 225, "150 x 1.5")
 	var stock := ShopStock.generate(_db, run, RandomNumberGenerator.new())
 	for offer: Dictionary in stock.abilities:
 		assert_between(int(offer.price), 60, 90)

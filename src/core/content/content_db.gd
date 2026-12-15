@@ -67,6 +67,7 @@ const KNOWN_LOAN_REQUIREMENTS: Array[String] = ["", "wounded"]
 const KNOWN_INTENT_KEYS: Array[String] = [
 	"instances", "per_hit", "debuffs", "self_status", "summon", "heal_allies",
 	"ally_attack_again", "self_heal", "self_block", "gift_chips", "absorb",
+	"steal_coins",   # Head of Monetization: "Steal 50 Coins." (given back when it dies)
 	# Act II (build 1.35):
 	"self_damage",   # Dedicated Employee: "Take 3 damage."
 	"combine",       # Scared Employee: {"with", "into"} merge with a partner into a new unit

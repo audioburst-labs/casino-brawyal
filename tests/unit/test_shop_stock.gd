@@ -21,11 +21,11 @@ func _rng() -> RandomNumberGenerator:
 func test_reel_price_scales_with_previous_purchases() -> void:
 	var run := RunState.new()
 	var stock := ShopStock.generate(_db, run, _rng())
-	assert_eq(stock.reel.price, 100)
+	assert_eq(stock.reel.price, 150)
 	run.machine.add_reel()
 	run.machine.add_reel()
 	stock = ShopStock.generate(_db, run, _rng())
-	assert_eq(stock.reel.price, 300)
+	assert_eq(stock.reel.price, 450)
 	assert_true(stock.reel.available)
 
 

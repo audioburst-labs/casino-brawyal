@@ -24,7 +24,7 @@
       "hp_max": 26,
       "brain": {"type": "sequence", "steps": ["keyboard_smash"]},
       "moves": {
-        "keyboard_smash": {"intent": {"instances": 3, "per_hit": 2}}
+        "keyboard_smash": {"intent": {"instances": 3, "per_hit": 3}}
       }
     },
     {
@@ -98,11 +98,10 @@
       "passive": {"type": "red_tape", "every": 4},
       "brain": {"type": "sequence", "steps": ["citation", "paper_cut", "regulate"]},
       "moves": {
-        "citation": {"intent": {"instances": 1, "per_hit": 6,
+        "citation": {"intent": {"instances": 1, "per_hit": 12,
           "debuffs": [{"status": "frail", "stacks": 2}]}},
-        "paper_cut": {"intent": {"instances": 2, "per_hit": 4, "self_block": 6}},
+        "paper_cut": {"intent": {"instances": 3, "per_hit": 4, "self_block": 6}},
         "regulate": {"name": "Regulate", "intent": {"instances": 0, "per_hit": 0,
-          "debuffs": [{"status": "vulnerable", "stacks": 1}],
           "self_status": [{"status": "sturdy", "stacks": 2}]}}
       }
     },
@@ -114,7 +113,8 @@
       "passive": {"type": "reliant", "damage": 3},
       "brain": {"type": "sequence", "steps": ["reprimand", "micromanage"]},
       "moves": {
-        "reprimand": {"intent": {"instances": 1, "per_hit": 12}},
+        "reprimand": {"intent": {"instances": 1, "per_hit": 12,
+          "self_status": [{"status": "taunt", "stacks": 1}]}},
         "micromanage": {"intent": {"instances": 4, "per_hit": 3}}
       }
     },
@@ -125,14 +125,14 @@
       "hp_max": 13,
       "brain": {"type": "sequence", "steps": ["filing"]},
       "moves": {
-        "filing": {"intent": {"instances": 1, "per_hit": 3}}
+        "filing": {"intent": {"instances": 1, "per_hit": 6}}
       }
     },
     {
       "id": "ticket",
       "name": "Ticket",
-      "hp_min": 8,
-      "hp_max": 8,
+      "hp_min": 15,
+      "hp_max": 15,
       "brain": {"type": "sequence", "steps": ["pending"]},
       "moves": {
         "pending": {"name": "Pending", "intent": {"instances": 0, "per_hit": 0}}
@@ -143,16 +143,17 @@
       "name": "HR Director",
       "hp_min": 162,
       "hp_max": 177,
-      "passive": {"type": "layoffs", "every_rounds": 3, "rounds": 2},
+      "passive": {"type": "layoffs", "every_rounds": 3, "rounds": 3},
       "brain": {"type": "sequence", "steps": ["warning", "policy", "restructure", "pink_slip"]},
       "moves": {
         "warning": {"name": "Written Warning", "intent": {"instances": 1, "per_hit": 12,
           "debuffs": [{"status": "weak", "stacks": 2}]}},
         "policy": {"name": "Policy Shield", "intent": {"instances": 0, "per_hit": 0, "self_block": 15,
-          "self_status": [{"status": "sturdy", "stacks": 3}]}},
-        "restructure": {"name": "Restructure", "intent": {"instances": 5, "per_hit": 3,
+          "self_status": [{"status": "rage", "stacks": 7}]}},
+        "restructure": {"name": "Restructure", "intent": {"instances": 0, "per_hit": 0,
           "debuffs": [{"status": "frail", "stacks": 2}]}},
-        "pink_slip": {"name": "Pink Slip", "intent": {"instances": 1, "per_hit": 18}}
+        "pink_slip": {"name": "Pink Slip", "intent": {"instances": 0, "per_hit": 0,
+          "self_status": [{"status": "strength", "stacks": 4}]}}
       }
     },
     {
@@ -160,14 +161,13 @@
       "name": "Project Manager",
       "hp_min": 150,
       "hp_max": 165,
-      "passive": {"type": "scope_creep", "every_rounds": 2, "ticket": "ticket", "strength": 1},
-      "brain": {"type": "sequence", "steps": ["standup", "sprint", "deadline", "sprint"]},
+      "passive": {"type": "scope_creep", "every_rounds": 2, "ticket": "ticket", "strength": 3},
+      "brain": {"type": "sequence", "steps": ["standup", "backlog", "sprint", "backlog"]},
       "moves": {
-        "standup": {"name": "Stand Up", "intent": {"instances": 1, "per_hit": 9, "self_block": 6}},
-        "sprint": {"name": "Sprint", "intent": {"instances": 4, "per_hit": 3}},
-        "deadline": {"name": "Deadline", "intent": {"instances": 0, "per_hit": 0,
-          "debuffs": [{"status": "vulnerable", "stacks": 2}],
-          "self_status": [{"status": "strength", "stacks": 3}]}}
+        "standup": {"name": "Stand Up", "intent": {"instances": 1, "per_hit": 9, "self_block": 15}},
+        "backlog": {"name": "Backlog", "intent": {"instances": 0, "per_hit": 0,
+          "summon": {"enemy": "ticket", "count": 2}}},
+        "sprint": {"name": "Sprint", "intent": {"instances": 3, "per_hit": 3}}
       }
     },
     {
@@ -175,14 +175,14 @@
       "name": "Head of Monetization",
       "hp_min": 150,
       "hp_max": 165,
-      "passive": {"type": "microtransactions", "coins": 3, "heal": 3, "strength": 1},
+      "passive": {"type": "microtransactions", "coins": 20, "strength": 1},
       "brain": {"type": "sequence", "steps": ["upsell", "bundle", "premium_pass"]},
       "moves": {
-        "upsell": {"name": "Upsell", "intent": {"instances": 2, "per_hit": 7}},
+        "upsell": {"name": "Upsell", "intent": {"instances": 4, "per_hit": 7}},
         "bundle": {"name": "Bundle Deal", "intent": {"instances": 0, "per_hit": 0,
-          "self_status": [{"status": "multistrike", "stacks": 1}, {"status": "sturdy", "stacks": 2}]}},
-        "premium_pass": {"name": "Premium Pass", "intent": {"instances": 1, "per_hit": 14,
-          "debuffs": [{"status": "frail", "stacks": 2}]}}
+          "self_status": [{"status": "multistrike", "stacks": 3}]}},
+        "premium_pass": {"name": "Premium Pass", "intent": {"instances": 0, "per_hit": 0,
+          "steal_coins": 50}}
       }
     },
     {
@@ -191,50 +191,44 @@
       "hp_min": 144,
       "hp_max": 158,
       "passive": {"type": "delegate", "status": "strength", "stacks": 2},
-      "brain": {"type": "sequence", "steps": ["hire_temp", "quota", "performance_review", "audit"]},
+      "brain": {"type": "sequence", "steps": ["hire_temp", "quota", "audit"]},
       "moves": {
         "hire_temp": {"name": "Hire a Temp", "intent": {"instances": 0, "per_hit": 0,
           "summon": {"enemy": "temp", "count": 1}}},
         "quota": {"name": "Quota", "intent": {"instances": 0, "per_hit": 0,
-          "quota": {"need": 16, "penalty": 14}}},
-        "performance_review": {"name": "Performance Review", "intent": {"instances": 1, "per_hit": 12,
-          "debuffs": [{"status": "weak", "stacks": 2}]}},
+          "quota": {"need": 25, "penalty": 20}}},
         "audit": {"name": "Audit", "intent": {"instances": 0, "per_hit": 0,
-          "audit": {"need": 10, "penalty": 12}}}
+          "audit": {"need": 15, "penalty": 20}}}
       }
     },
     {
       "id": "the_ceo",
       "name": "The CEO",
-      "hp_min": 240,
-      "hp_max": 255,
-      "passive": {"type": "shareholder_value", "status": "sturdy", "stacks": 2},
+      "hp_min": 120,
+      "hp_max": 140,
+      "passive": {"type": "shareholder_value", "status": "sturdy", "stacks": 1},
       "brain": {
         "type": "phased",
         "sticky": true,
         "phases": [
-          {"hp_below": 1.0, "brain": {"type": "sequence",
-            "steps": ["hire_muscle", "guidance", "restructuring", "guidance", "buyback"]}},
+          {"hp_below": 1.0, "brain": {"type": "sequence", "loop": true,
+            "steps": ["hire_muscle", "guidance", "restructuring"]}},
           {"hp_below": 0.5, "brain": {"type": "intro_loop",
-            "intro": ["golden_parachute", "liquidation", "hostile_terms", "acquisition"],
+            "intro": ["golden_parachute"],
             "loop": ["liquidation", "hostile_terms", "acquisition"]}}
         ]
       },
       "moves": {
-        "hire_muscle": {"name": "Hire Muscle", "intent": {"instances": 0, "per_hit": 0,
+        "hire_muscle": {"name": "Hire Muscle", "intent": {"instances": 0, "per_hit": 0, "self_block": 10,
           "summon": {"enemy": "aggressive_workstation", "count": 2}}},
-        "guidance": {"name": "Forward Guidance", "intent": {"instances": 1, "per_hit": 14,
-          "debuffs": [{"status": "weak", "stacks": 2}]}},
-        "restructuring": {"name": "Restructuring", "intent": {"instances": 5, "per_hit": 3,
-          "self_status": [{"status": "strength", "stacks": 2}]}},
-        "buyback": {"name": "Stock Buyback", "intent": {"instances": 0, "per_hit": 0, "self_block": 20,
-          "self_status": [{"status": "sturdy", "stacks": 3}]}},
+        "guidance": {"name": "Forward Guidance", "intent": {"instances": 1, "per_hit": 14, "self_block": 10}},
+        "restructuring": {"name": "Restructuring", "intent": {"instances": 8, "per_hit": 2, "self_block": 10}},
         "golden_parachute": {"name": "Golden Parachute", "intent": {"instances": 0, "per_hit": 0,
-          "self_heal": 40, "self_block": 30}},
-        "liquidation": {"name": "Liquidation", "intent": {"instances": 6, "per_hit": 5}},
-        "hostile_terms": {"name": "Hostile Terms", "intent": {"instances": 0, "per_hit": 0,
-          "debuffs": [{"status": "vulnerable", "stacks": 2}, {"status": "weak", "stacks": 2}]}},
-        "acquisition": {"name": "Acquisition", "intent": {"instances": 1, "per_hit": 30}}
+          "self_heal": 60, "self_block": 20}},
+        "liquidation": {"name": "Liquidation", "intent": {"instances": 2, "per_hit": 4}},
+        "hostile_terms": {"name": "Hostile Terms", "intent": {"instances": 1, "per_hit": 10}},
+        "acquisition": {"name": "Acquisition", "intent": {"instances": 0, "per_hit": 0,
+          "self_status": [{"status": "sturdy", "stacks": 2}]}}
       }
     }
   ]

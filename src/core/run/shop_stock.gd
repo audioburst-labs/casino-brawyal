@@ -2,14 +2,14 @@ class_name ShopStock
 extends RefCounted
 ## Generates one shop visit's stock and prices, per the design doc's economy
 ## (per-lineup gold rewards, relic prices from the capabilities sheet):
-##   Extra Reel: 100 + 100 per previously purchased reel (doc v0.122), cap 6
+##   Extra Reel: 150 + 150 per previously purchased reel (designer, patch 1.34), cap 6
 ##   Symbol Stickers x4 (one per suit): 25 + 5 x encounter number
 ##   Relics x3 priced per their sheet range, Abilities x4 @ 40-60 (new or an
 ##   upgrade of one already owned, same price either way);
 ##   slots stay empty when a pool runs out.
 
-const REEL_BASE_PRICE := 100
-const REEL_PRICE_STEP := 100
+const REEL_BASE_PRICE := 150
+const REEL_PRICE_STEP := 150
 ## Act II prices (designer, 1.35: "lets try 1.5X and see"): the reel, relics and
 ## abilities. Stickers already climb with the Encounter Value, which runs on.
 const ACT_PRICE_MULT: Array[float] = [1.0, 1.5]

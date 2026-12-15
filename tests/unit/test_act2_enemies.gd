@@ -127,7 +127,7 @@ func test_the_floor_manager_and_the_ceo_feed_on_a_death() -> void:
 	assert_eq(sim.enemies[0].status_stacks(&"strength"), 2, "Delegate")
 	var ceo := _sim(["the_ceo", "temp"])
 	_kill(ceo, ceo.enemies[1])
-	assert_eq(ceo.enemies[0].status_stacks(&"sturdy"), 2, "Shareholder Value")
+	assert_eq(ceo.enemies[0].status_stacks(&"sturdy"), 1, "Shareholder Value")
 
 
 func test_red_tape_absorbs_on_the_fourth_ability() -> void:
@@ -141,9 +141,10 @@ func test_red_tape_absorbs_on_the_fourth_ability() -> void:
 	sim._red_tape()
 	assert_eq(sim.abilities[1].filled[0], &"", "the fourth play absorbs every socketed chip")
 	assert_eq(auditor.passive_counter, 4)
+	assert_eq(auditor.status_stacks(&"strength"), 1, "and it gains 1 Strength")
 
 
-func test_layoffs_lock_an_ability_for_two_rounds() -> void:
+func test_layoffs_lock_an_ability_for_three_rounds() -> void:
 	var sim := _sim(["hr_director"])
 	sim.begin_round()
 	var laid := sim.abilities.filter(func(a: AbilityState) -> bool: return a.laid_off > 0)
@@ -153,39 +154,57 @@ func test_layoffs_lock_an_ability_for_two_rounds() -> void:
 	assert_false(sim.assign_chip(&"spade", index, 0))
 	_end_turn(sim)
 	sim.begin_round()
-	assert_eq(laid[0].laid_off, 1, "still out in round 2")
+	assert_eq(laid[0].laid_off, 2, "still out in round 2")
 	_end_turn(sim)
 	sim.begin_round()
-	assert_eq(laid[0].laid_off, 0, "back in round 3")
+	assert_eq(laid[0].laid_off, 1, "still out in round 3")
+	_end_turn(sim)
+	sim.begin_round()
+	assert_eq(laid[0].laid_off, 0, "back in round 4")
 
 
-func test_scope_creep_brings_tickets_and_strength() -> void:
+func test_scope_creep_summons_a_ticket_and_gains_strength_only_when_it_cannot() -> void:
 	var sim := _sim(["project_manager"])
 	sim.begin_round()
 	assert_eq(sim.enemies.size(), 2, "a Ticket in round 1")
 	var manager: CombatActor = sim.enemies.filter(func(e: CombatActor) -> bool:
 		return e.def_id == &"project_manager")[0]
 	_end_turn(sim)
-	assert_eq(manager.status_stacks(&"strength"), 1, "1 Strength per Ticket at its turn start")
+	assert_eq(manager.status_stacks(&"strength"), 0, "room to summon, so no Strength")
+	var full := _sim(["project_manager", "temp", "temp", "temp"])
+	full.begin_round()
+	var boss: CombatActor = full.enemies.filter(func(e: CombatActor) -> bool:
+		return e.def_id == &"project_manager")[0]
+	assert_eq(boss.status_stacks(&"strength"), 3, "no room: 3 Strength instead")
 
 
-func test_microtransactions_take_coins_then_strength() -> void:
+func test_microtransactions_take_coins_then_strength_and_pay_back_on_death() -> void:
 	var sim := _sim(["head_of_monetization"], {"coins": 4})
 	var head := sim.enemies[0]
 	head.hp -= 20
 	sim.begin_round()
-	_end_turn(sim)                                   # Deal 7x2
+	_end_turn(sim)                                   # Deal 7x4
 	assert_eq(sim.coins_left, 0)
 	var lost := 0
 	for op: Dictionary in sim.run_ops:
 		lost += int(op.amount)
-	assert_eq(lost, 4, "3 then the last 1")
-	assert_eq(head.status_stacks(&"strength"), 0)
-	sim.begin_round()
-	_end_turn(sim)                                   # Bundle Deal: no hits
-	sim.begin_round()
-	_end_turn(sim)                                   # Premium Pass, twice with Multistrike, no coins
-	assert_eq(head.status_stacks(&"strength"), 2, "1 Strength per hit")
+	assert_eq(lost, 4, "the first hit takes what there is")
+	assert_eq(head.status_stacks(&"strength"), 3, "the other three hits gain Strength instead")
+	assert_eq(head.coins_held, 4)
+	_kill(sim, head)
+	assert_eq(sim.coins_left, 4, "the coins come back when it dies")
+	assert_eq(head.coins_held, 0)
+
+
+func test_steal_coins_takes_fifty_at_most() -> void:
+	var sim := _sim(["head_of_monetization"], {"coins": 80})
+	var head := sim.enemies[0]
+	sim._take_coins(head, 50)
+	assert_eq(sim.coins_left, 30)
+	assert_eq(head.coins_held, 50)
+	sim._take_coins(head, 50)
+	assert_eq(sim.coins_left, 0, "as many as there are")
+	assert_eq(head.coins_held, 80)
 
 
 func test_a_missed_quota_costs_its_penalty() -> void:
@@ -193,14 +212,14 @@ func test_a_missed_quota_costs_its_penalty() -> void:
 	var manager := sim.enemies[0]
 	sim.begin_round()                            # Hire a Temp
 	_end_turn(sim)
-	sim.begin_round()                            # Quota 16 / 14
+	sim.begin_round()                            # Quota 25 / 20
 	sim.drain_events()
 	_end_turn(sim)
 	var penalty := 0
 	for event: CombatEvent in _events(sim, &"damage_dealt"):
 		if event.data.source == manager.id and event.data.target == sim.hero.id:
 			penalty += int(event.data.amount)
-	assert_eq(penalty, 14, "nothing dealt, the penalty lands")
+	assert_eq(penalty, 20, "nothing dealt, the penalty lands")
 	assert_true(manager.is_alive())
 
 
