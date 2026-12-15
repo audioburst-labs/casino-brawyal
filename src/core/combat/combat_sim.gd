@@ -323,6 +323,7 @@ func begin_round() -> bool:
 		move_id = _cursed_move(enemy, move_id)
 		if brain.current_phase() != phase_before:
 			emit_event(&"enemy_phase", {"actor": enemy.id, "phase": brain.current_phase()})
+		_mirror_sturdy(enemy)
 		var move: Dictionary = _db.get_enemy(enemy.def_id).moves.get(move_id, {})
 		_intents[enemy.id] = move
 		_intent_ids[enemy.id] = move_id
@@ -912,6 +913,7 @@ func _execute_move(enemy: CombatActor, allow_encore: bool) -> void:
 	var move: Dictionary = _intents.get(enemy.id, {})
 	var intent: Dictionary = move.get("intent", {})
 
+	_mirror_sturdy(enemy)
 	emit_event(&"enemy_move", {"actor": enemy.id, "skipped": false})
 
 	if _act_two_move(enemy, intent):
@@ -992,6 +994,7 @@ func _execute_move(enemy: CombatActor, allow_encore: bool) -> void:
 		enemy.apply_status(status, stacks)
 		emit_event(&"status_applied",
 			{"actor": enemy.id, "status": status, "stacks": stacks})
+	_mirror_sturdy(enemy)
 	if intent.get("self_heal", 0) > 0:
 		var amount := int(intent.get("self_heal"))
 		enemy.heal(amount)
@@ -1312,6 +1315,28 @@ func _grant_status(target: CombatActor, passive: Dictionary) -> void:
 	var stacks := int(passive.get("stacks", 1))
 	target.apply_status(status, stacks)
 	emit_event(&"status_applied", {"actor": target.id, "status": status, "stacks": stacks})
+	_mirror_sturdy(target)
+
+
+## The CEO's Hostile Takeover (sheet): "I have Strength equal to my Sturdy."
+## From the second phase on its Strength is kept equal to its Sturdy, whatever
+## moved Sturdy (Acquisition, an ally dying, a tick), so the announced hits and
+## the real ones both carry it.
+func _mirror_sturdy(enemy: CombatActor) -> void:
+	if _passive_type(enemy) != "shareholder_value" or not _brains.has(enemy.id):
+		return
+	var brain: EnemyBrain = _brains[enemy.id]
+	if brain.current_phase() < 1:
+		return
+	var want := enemy.status_stacks(&"sturdy")
+	var have := enemy.status_stacks(&"strength")
+	if want == have:
+		return
+	if want > 0:
+		enemy.statuses[&"strength"] = want
+	else:
+		enemy.statuses.erase(&"strength")
+	emit_event(&"status_applied", {"actor": enemy.id, "status": &"strength", "stacks": want - have})
 
 
 ## Intent extras the presenter shows: the cursed suit, a Quota's terms, the

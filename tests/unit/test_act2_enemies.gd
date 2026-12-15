@@ -242,6 +242,27 @@ func test_the_ceo_stays_in_his_second_phase_after_the_parachute() -> void:
 	assert_eq(sim._intent_ids[ceo.id], "liquidation", "but Hostile Takeover goes on")
 
 
+func test_the_ceos_strength_equals_his_sturdy_in_hostile_takeover() -> void:
+	var sim := _sim(["the_ceo", "temp"])
+	var ceo := sim.enemies[0]
+	sim.begin_round()
+	_kill(sim, sim.enemies[1])
+	assert_eq(ceo.status_stacks(&"sturdy"), 1)
+	assert_eq(ceo.status_stacks(&"strength"), 0, "phase 1 has no Strength")
+	ceo.hp = ceo.max_hp / 2 - 1
+	_end_turn(sim)
+	sim.begin_round()
+	assert_eq(ceo.status_stacks(&"strength"), ceo.status_stacks(&"sturdy"), "phase 2 mirrors it")
+	assert_gt(ceo.status_stacks(&"strength"), 0)
+	var seen := ceo.status_stacks(&"sturdy")
+	for i in 5:
+		_end_turn(sim)
+		sim.begin_round()
+		assert_eq(ceo.status_stacks(&"strength"), ceo.status_stacks(&"sturdy"))
+		seen = maxi(seen, ceo.status_stacks(&"sturdy"))
+	assert_gt(seen, 1, "Acquisition raised both")
+
+
 func test_reply_all_and_derek_reach_the_next_fight() -> void:
 	var sim := _sim(["temp"], {"next_combat": [
 		{"op": "enemy_status", "status": "vulnerable", "stacks": 2},

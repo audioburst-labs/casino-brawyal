@@ -159,7 +159,7 @@
     {
       "id": "shareholder_value",
       "name": "Shareholder Value",
-      "text": "Whenever an ally dies, I gain Sturdy 1. At half health, switch to Hostile Takeover."
+      "text": "Whenever an ally dies, I gain Sturdy 1. At half health, switch to Hostile Takeover and my Strength equals my Sturdy."
     },
     {
       "id": "quota",
