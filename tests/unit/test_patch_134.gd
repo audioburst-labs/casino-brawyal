@@ -30,19 +30,19 @@ func _act2_run(encounters_fought: int) -> RunState:
 
 func test_workstation_and_scared_employee_follow_the_sheet() -> void:
 	var ws := _db.get_enemy(&"aggressive_workstation")
-	assert_eq([ws.hp_min, ws.hp_max], [19, 21])
+	assert_eq([ws.hp_min, ws.hp_max], [24, 26])
 	var se := _db.get_enemy(&"scared_employee")
-	assert_eq([se.hp_min, se.hp_max], [9, 11])
+	assert_eq([se.hp_min, se.hp_max], [14, 16])
 
 
 # ------------------------------------------------------------------ 1.3x
 
-func test_a_normal_fight_is_scaled_and_the_tutorial_is_not() -> void:
+func test_a_normal_fight_is_not_scaled_any_more() -> void:
 	var run := RunState.new()
 	var config := EncounterFactory.combat_config(_db, run, _rng(), {"type": &"combat"})
-	assert_eq(EncounterFactory.ENEMY_SCALE, 1.3)
-	assert_eq(config.hp_mult, 1.3)
-	assert_eq(config.dmg_mult, 1.3)
+	assert_eq(EncounterFactory.ENEMY_SCALE, 1.0, "reverted: the sheet is the difficulty")
+	assert_eq(config.hp_mult, 1.0)
+	assert_eq(config.dmg_mult, 1.0)
 	var tutorial := TutorialScript.apply(config)
 	assert_eq(tutorial.hp_mult, 1.0)
 	assert_eq(tutorial.dmg_mult, 1.0)

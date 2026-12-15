@@ -10,10 +10,11 @@ extends RefCounted
 
 const MAX_NORMAL_STAGE := 5
 
-## Difficulty (designer, patch 1.34): every enemy's health and damage is the
+## Difficulty knob (patch 1.34 set it to 1.3; the designer reverted it to 1.0 on
+## 2026-12-15: the sheet's own numbers are the difficulty). Every enemy's health and damage is the
 ## sheet's number times this. The data stays the sheet's, so a sheet sync is still
 ## a straight transcription; the sim multiplies at spawn and when a move is built.
-const ENEMY_SCALE := 1.3
+const ENEMY_SCALE := 1.0
 
 
 static func stage_for_encounter(encounter: int) -> int:
