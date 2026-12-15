@@ -62,7 +62,18 @@ $poses = [ordered]@{
     "a SMUG WIND-UP: a fan of credit cards and banknotes held like throwing blades far back behind the shoulder, a greedy grin, body leaning back",
     "the IMPACT INSTANT of a flung spray: cards and banknotes thrown forward and slightly left in a big fan, body lunging after it, a motion blur trailing the arm",
     "a GLOATING FOLLOW-THROUGH: arm extended forward and empty, banknotes fluttering through the air, a smug grin")
+  # The CEO has two forms that swap on his phase change, so each gets its own set.
+  # Phase 2 frames are named the_ceo_phase1_* (UnitView.show_phase reloads them).
+  the_ceo = @(
+    "a CALM WIND-UP: the golf club lifted back over the shoulder in one hand, the other tucking the glowing tablet under his arm, a cold smile, coat swirling",
+    "the IMPACT INSTANT of a golf swing: the gold club swept forward and slightly left in a bright arc, coat flaring out behind him, body lunging after it, a motion blur trailing the club",
+    "a POISED FOLLOW-THROUGH: the club extended forward and low after the swing, the coat settling, a satisfied smirk")
+  the_ceo_phase1 = @(
+    "a FURIOUS WIND-UP: the golf club hauled far back over the shoulder in a white-knuckled grip, red eyes blazing, body coiled and leaning back, tie whipping",
+    "the IMPACT INSTANT of a savage swing: the gold club smashed forward and slightly left in a bright arc with sparks, body lunging after it, a motion blur trailing the club",
+    "a SEETHING FOLLOW-THROUGH: the club swept low and forward, chest heaving, red eyes glaring, loose papers flying")
 }
+$bases = @{ the_ceo = "boss_the_ceo.png"; the_ceo_phase1 = "boss_the_ceo_phase1.png" }
 $names = @("windup", "strike", "follow")
 $todo = @()
 foreach ($id in $poses.Keys) {
@@ -76,7 +87,8 @@ foreach ($id in $poses.Keys) {
 "$($todo.Count) frames to make"
 $keyed = @()
 foreach ($t in $todo) {
-  $base = "$root\assets\characters\enemy_$($t.id).png"
+  $baseFile = if ($bases.ContainsKey($t.id)) { $bases[$t.id] } else { "enemy_$($t.id).png" }
+  $base = "$root\assets\characters\$baseFile"
   $prompt = $manifest.style_prefix + "`n`nRedraw this exact same character, with the same design, outfit, colours, face and identical art style, in " + $t.text + ". Full body, three-quarter view, facing slightly left toward their target. Same scale and framing as the original.`n`n" + $magenta
   $tmp = Join-Path $env:TEMP "pose_$($t.id)_$($t.frame).json"
   for ($try = 0; $try -lt 5; $try++) {

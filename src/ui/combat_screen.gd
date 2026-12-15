@@ -592,9 +592,15 @@ func _build_layout() -> void:
 	# lights and the background reels move, dust hangs in the chandelier's
 	# light, and a real curtain layer sits in front with more parallax.
 	# Act II fights on the office floor (build 1.35).
-	var in_office := Game.run != null and Game.run.act >= 2 \
-		and ResourceLoader.exists("res://assets/backgrounds/bg_office.png")
+	var in_office := (Game.run != null and Game.run.act >= 2 \
+		and ResourceLoader.exists("res://assets/backgrounds/bg_office.png")) \
+		or OS.get_environment("CB_DEBUG_OFFICE") == "1"
 	_backdrop = LivingBackdrop.office_floor() if in_office else LivingBackdrop.casino_floor()
+	# Grounding mock (not live yet): CB_DEBUG_GROUND=1 puts the office carpet
+	# under the fighters' feet and adds contact shadows.
+	if in_office and OS.get_environment("CB_DEBUG_GROUND") == "1":
+		_backdrop.fit_floor(1.2, 0.47, 0.645)
+		UnitView.contact_shadows = true
 	_background = _backdrop.painting
 	# Held back so the fighters and the cards read against it (patch 0.20).
 	# Combat had no dim at all, unlike every ScreenBase screen.

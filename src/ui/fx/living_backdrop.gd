@@ -134,6 +134,37 @@ static func night_exterior(texture_path := "res://assets/backgrounds/bg_main_men
 	return backdrop
 
 
+## Act II grounding: the fighters' feet sit at a fixed height on screen, and in
+## the office painting that height lands on the back wall and cubicle bases,
+## so everyone seems to hover. This zooms the painting (about its centre) and
+## slides it so image row `feet_img_y` (0..1, on the carpet) sits at screen row
+## `feet_screen_y` (0..1). Only the TextureRect's transform changes, so the
+## shader's UV regions, drift and parallax are untouched.
+var _ground := Vector3.ZERO  # zoom, feet_screen_y, feet_img_y
+
+
+func fit_floor(zoom: float, feet_screen_y: float, feet_img_y: float) -> void:
+	_ground = Vector3(zoom, feet_screen_y, feet_img_y)
+	if not resized.is_connected(_apply_ground):
+		resized.connect(_apply_ground)
+	_apply_ground()
+
+
+func _apply_ground() -> void:
+	if _ground.x <= 0.0 or painting == null or painting.texture == null or size.x <= 0.0:
+		return
+	var iw := float(painting.texture.get_width())
+	var ih := float(painting.texture.get_height())
+	var a0 := maxf(size.x / iw, size.y / ih)           # the cover scale
+	var b0 := (size.y - ih * a0) * 0.5                 # its vertical offset
+	var k := _ground.x
+	var a := a0 * k
+	var b := _ground.y * size.y - a * (_ground.z * ih)  # row where the painting starts
+	painting.pivot_offset = Vector2(size.x * 0.5, 0.0)
+	painting.scale = Vector2(k, k)
+	painting.position = Vector2(0.0, b - k * b0)
+
+
 func _build(texture_path: String, params: Dictionary, with_curtains: bool, with_motes: bool) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

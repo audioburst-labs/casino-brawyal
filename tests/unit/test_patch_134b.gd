@@ -82,3 +82,10 @@ func test_act_two_numbers_match_the_sheet() -> void:
 	assert_eq([int(quota.need), int(quota.penalty)], [25, 20])
 	var audit: Dictionary = _db.get_enemy(&"floor_manager").moves.audit.intent.audit
 	assert_eq([int(audit.need), int(audit.penalty)], [15, 20])
+
+
+func test_both_ceo_forms_have_attack_frames() -> void:
+	for prefix in ["the_ceo", "the_ceo_phase1"]:
+		for frame in ["windup", "strike", "follow"]:
+			assert_true(ResourceLoader.exists("res://assets/characters/%s_punch_%s.png" % [prefix, frame]),
+				"%s %s" % [prefix, frame])

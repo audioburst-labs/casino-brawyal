@@ -25,6 +25,25 @@ const MARK_ORIGIN := Vector2(55.0, 53.0)
 
 var actor: CombatActor
 var sprite_height := UNIT_HEIGHT
+## A soft contact shadow under every unit's soles (the Act II grounding mock).
+static var contact_shadows := false
+
+
+## Layered ellipses fading outward, darkest at the middle of the soles.
+class GroundShadow extends Control:
+	var foot := Vector2.ZERO
+	var half := Vector2(40, 8)
+
+	func _draw() -> void:
+		const LAYERS := 9
+		for i in LAYERS:
+			var t := float(i) / (LAYERS - 1)  # 0 = outermost
+			var k := lerpf(1.25, 0.35, t)
+			var points := PackedVector2Array()
+			for s in 32:
+				var a := TAU * s / 32.0
+				points.append(foot + Vector2(cos(a) * half.x * k, sin(a) * half.y * k))
+			draw_colored_polygon(points, Color(0, 0, 0, 0.17))
 
 var _mark_row: Control
 var _mark_icon: TextureRect
@@ -295,6 +314,14 @@ func setup(combat_actor: CombatActor) -> void:
 	_breath.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_breath.pivot_offset = _soles_pivot()
 	_breath_phase = randf() * TAU
+	if contact_shadows:
+		# Grounding mock: a soft pool of shadow where the soles meet the floor.
+		var shadow := GroundShadow.new()
+		shadow.custom_minimum_size = _sprite.custom_minimum_size
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shadow.foot = _soles_pivot()
+		shadow.half = Vector2(sprite_height * SPRITE_WIDTH_RATIO * 0.34, sprite_height * 0.035)
+		sprite_holder.add_child(shadow)
 	sprite_holder.add_child(_breath)
 	_breath.add_child(_sprite)
 
@@ -991,11 +1018,20 @@ const POSE_NAMES := [
 ]
 
 
-func _load_poses() -> void:
+## `phase` > 0 looks for `<def_id>_phase<N>_<pose>.png` first (the CEO's second
+## form is a different body, so it swings with its own frames) and falls back to
+## the base set.
+func _load_poses(phase: int = 0) -> void:
+	_poses.clear()
+	var prefixes: Array[String] = [actor.def_id]
+	if phase > 0:
+		prefixes.push_front("%s_phase%d" % [actor.def_id, phase])
 	for pose in POSE_NAMES:
-		var path := "res://assets/characters/%s_%s.png" % [actor.def_id, pose]
-		if ResourceLoader.exists(path):
-			_poses[pose] = load(path)
+		for prefix in prefixes:
+			var path := "res://assets/characters/%s_%s.png" % [prefix, pose]
+			if ResourceLoader.exists(path):
+				_poses[pose] = load(path)
+				break
 
 
 func has_pose(pose: String) -> bool:
@@ -1486,4 +1522,5 @@ func show_phase(phase: int) -> void:
 			var texture: Texture2D = load(path)
 			_idle_texture = texture
 			_sprite.texture = texture
+			_load_poses(phase)
 			return
