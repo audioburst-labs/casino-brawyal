@@ -38,6 +38,12 @@ func _ready() -> void:
 				"bad_beat", "pay_line", "slow_playing"]:
 			Game.run.acquire_ability(StringName(id))
 		Game.run.acquire_ability(&"bust")   # a silver copy, so gold is on offer
+		# CB_DEBUG_ACT=2: the reward after an Act II fight, where silver offers roll.
+		if OS.get_environment("CB_DEBUG_ACT") == "2":
+			Game.run.act = 2
+			for i in 12:
+				Game.run.record_visit(&"combat")
+			Game.apply_act_look()
 		setup({"gold_min": 27, "gold_max": 33, "elite": OS.get_environment("CB_DEBUG_ELITE") == "1"})
 
 
