@@ -927,6 +927,14 @@
         "prompt":  "A single game relic item icon, centered, filling the frame, thick dark outlines, chunky cartoon shape, rich gold highlights with a soft glow. The object: an engraved silver hip flask with a gold spade on the front, a gold cap on a little chain, a few drops of green liquid glowing at the neck"
     },
     {
+        "id":  "relic_energy_drink",
+        "out":  "assets/icons/relic_energy_drink.png",
+        "size":  "1024x1024",
+        "transparent":  true,
+        "quality":  "high",
+        "prompt":  "A single game relic item icon, centered, filling the frame, thick dark outlines, chunky cartoon shape, rich gold highlights with a soft glow. The object: a tall slim aluminium energy drink can, bold electric green and gold, a lightning bolt emblem and a gold spade on the front, a pulled-open tab on top with a little fizz and green sparks bursting out, cold condensation droplets running down the sides"
+    },
+    {
         "id":  "relic_vip_comp_card",
         "out":  "assets/icons/relic_vip_comp_card.png",
         "size":  "1024x1024",

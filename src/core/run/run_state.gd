@@ -210,6 +210,15 @@ func equip(id: StringName) -> bool:
 	return true
 
 
+## Dropping an equipped ability on a bin that already holds one SWAPS them: the
+## old occupant comes back to the hand where the dragged one was instead of being
+## deleted (it used to vanish, a silver ability included).
+func drop_in_trash(id: StringName) -> bool:
+	if trash_id != &"" and trash_id != id and equipped_ids.has(id):
+		return swap_abilities(id, trash_id)
+	return move_to_trash(id)
+
+
 func move_to_trash(id: StringName) -> bool:
 	if not ability_ids.has(id) or id == trash_id:
 		return false

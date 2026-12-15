@@ -269,7 +269,7 @@ func _on_dropped(zone: StringName, id: StringName) -> void:
 			else:
 				run.equip(id)
 		&"trash":
-			run.move_to_trash(id)
+			run.drop_in_trash(id)
 	_refresh()
 
 

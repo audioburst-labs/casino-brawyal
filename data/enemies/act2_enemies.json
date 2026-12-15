@@ -9,7 +9,7 @@
       "passive": {"type": "split", "into": ["aggressive_workstation", "scared_employee"]},
       "brain": {"type": "sequence", "steps": ["crunch", "overtime"]},
       "moves": {
-        "crunch": {"intent": {"instances": 3, "per_hit": 4}},
+        "crunch": {"intent": {"instances": 4, "per_hit": 3}},
         "overtime": {
           "name": "Overtime",
           "intent": {"instances": 0, "per_hit": 0, "self_damage": 3,
@@ -100,7 +100,7 @@
       "moves": {
         "citation": {"intent": {"instances": 1, "per_hit": 12,
           "debuffs": [{"status": "frail", "stacks": 2}]}},
-        "paper_cut": {"intent": {"instances": 3, "per_hit": 4, "self_block": 6}},
+        "paper_cut": {"intent": {"instances": 4, "per_hit": 3, "self_block": 6}},
         "regulate": {"name": "Regulate", "intent": {"instances": 0, "per_hit": 0,
           "self_status": [{"status": "sturdy", "stacks": 2}]}}
       }
@@ -115,7 +115,7 @@
       "moves": {
         "reprimand": {"intent": {"instances": 1, "per_hit": 12,
           "self_status": [{"status": "taunt", "stacks": 1}]}},
-        "micromanage": {"intent": {"instances": 4, "per_hit": 3}}
+        "micromanage": {"intent": {"instances": 3, "per_hit": 4}}
       }
     },
     {
@@ -150,7 +150,7 @@
           "debuffs": [{"status": "weak", "stacks": 2}]}},
         "policy": {"name": "Policy Shield", "intent": {"instances": 0, "per_hit": 0, "self_block": 15,
           "self_status": [{"status": "rage", "stacks": 7}]}},
-        "restructure": {"name": "Restructure", "intent": {"instances": 0, "per_hit": 0,
+        "restructure": {"name": "Restructure", "intent": {"instances": 3, "per_hit": 0,
           "debuffs": [{"status": "frail", "stacks": 2}]}},
         "pink_slip": {"name": "Pink Slip", "intent": {"instances": 0, "per_hit": 0,
           "self_status": [{"status": "strength", "stacks": 4}]}}
@@ -178,7 +178,7 @@
       "passive": {"type": "microtransactions", "coins": 20, "strength": 1},
       "brain": {"type": "sequence", "steps": ["upsell", "bundle", "premium_pass"]},
       "moves": {
-        "upsell": {"name": "Upsell", "intent": {"instances": 4, "per_hit": 7}},
+        "upsell": {"name": "Upsell", "intent": {"instances": 7, "per_hit": 4}},
         "bundle": {"name": "Bundle Deal", "intent": {"instances": 0, "per_hit": 0,
           "self_status": [{"status": "multistrike", "stacks": 3}]}},
         "premium_pass": {"name": "Premium Pass", "intent": {"instances": 0, "per_hit": 0,
@@ -206,7 +206,7 @@
       "name": "The CEO",
       "hp_min": 120,
       "hp_max": 140,
-      "passive": {"type": "shareholder_value", "status": "sturdy", "stacks": 1},
+      "passive": {"type": "shareholder_value", "status": "sturdy", "stacks": 2},
       "brain": {
         "type": "phased",
         "sticky": true,
@@ -222,11 +222,11 @@
         "hire_muscle": {"name": "Hire Muscle", "intent": {"instances": 0, "per_hit": 0, "self_block": 10,
           "summon": {"enemy": "aggressive_workstation", "count": 2}}},
         "guidance": {"name": "Forward Guidance", "intent": {"instances": 1, "per_hit": 14, "self_block": 10}},
-        "restructuring": {"name": "Restructuring", "intent": {"instances": 8, "per_hit": 2, "self_block": 10}},
+        "restructuring": {"name": "Restructuring", "intent": {"instances": 2, "per_hit": 8, "self_block": 10}},
         "golden_parachute": {"name": "Golden Parachute", "intent": {"instances": 0, "per_hit": 0,
           "self_heal": 60, "self_block": 20}},
-        "liquidation": {"name": "Liquidation", "intent": {"instances": 2, "per_hit": 4}},
-        "hostile_terms": {"name": "Hostile Terms", "intent": {"instances": 1, "per_hit": 10}},
+        "liquidation": {"name": "Liquidation", "intent": {"instances": 4, "per_hit": 2}},
+        "hostile_terms": {"name": "Hostile Terms", "intent": {"instances": 10, "per_hit": 1}},
         "acquisition": {"name": "Acquisition", "intent": {"instances": 0, "per_hit": 0,
           "self_status": [{"status": "sturdy", "stacks": 2}]}}
       }

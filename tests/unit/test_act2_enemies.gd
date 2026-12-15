@@ -127,7 +127,7 @@ func test_the_floor_manager_and_the_ceo_feed_on_a_death() -> void:
 	assert_eq(sim.enemies[0].status_stacks(&"strength"), 2, "Delegate")
 	var ceo := _sim(["the_ceo", "temp"])
 	_kill(ceo, ceo.enemies[1])
-	assert_eq(ceo.enemies[0].status_stacks(&"sturdy"), 1, "Shareholder Value")
+	assert_eq(ceo.enemies[0].status_stacks(&"sturdy"), 2, "Shareholder Value")
 
 
 func test_red_tape_absorbs_on_the_fourth_ability() -> void:
@@ -183,13 +183,13 @@ func test_microtransactions_take_coins_then_strength_and_pay_back_on_death() -> 
 	var head := sim.enemies[0]
 	head.hp -= 20
 	sim.begin_round()
-	_end_turn(sim)                                   # Deal 7x4
+	_end_turn(sim)                                   # Deal 7 attacks of 4
 	assert_eq(sim.coins_left, 0)
 	var lost := 0
 	for op: Dictionary in sim.run_ops:
 		lost += int(op.amount)
 	assert_eq(lost, 4, "the first hit takes what there is")
-	assert_eq(head.status_stacks(&"strength"), 3, "the other three hits gain Strength instead")
+	assert_eq(head.status_stacks(&"strength"), 6, "the other six hits gain Strength instead")
 	assert_eq(head.coins_held, 4)
 	_kill(sim, head)
 	assert_eq(sim.coins_left, 4, "the coins come back when it dies")
@@ -247,7 +247,7 @@ func test_the_ceos_strength_equals_his_sturdy_in_hostile_takeover() -> void:
 	var ceo := sim.enemies[0]
 	sim.begin_round()
 	_kill(sim, sim.enemies[1])
-	assert_eq(ceo.status_stacks(&"sturdy"), 1)
+	assert_eq(ceo.status_stacks(&"sturdy"), 2)
 	assert_eq(ceo.status_stacks(&"strength"), 0, "phase 1 has no Strength")
 	ceo.hp = ceo.max_hp / 2 - 1
 	_end_turn(sim)
