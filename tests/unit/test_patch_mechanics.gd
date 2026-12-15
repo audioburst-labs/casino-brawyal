@@ -80,10 +80,10 @@ func test_spade_card_sling_marks_and_cash_in_pays_bonus() -> void:
 	assert_true(_fire(sim, 0, [&"spade"]))  # card_sling: 6 dmg + Mark (spade bonus)
 	assert_eq(enemy.hp, hp_start - 6)
 	assert_eq(enemy.status_stacks(&"mark"), 1)
-	# double_down: "Deal 9 damage. Cash In: Deal 15 instead." (sheet 1.26);
+	# double_down: "Deal 14 damage. Cash In: Deal 18 instead." (sheet, Dec 2026);
 	# its cost reads Any + Spade, so any chip fits the first slot.
 	assert_true(_fire(sim, 1, [&"club", &"spade"]))
-	assert_eq(enemy.hp, hp_start - 6 - 15)
+	assert_eq(enemy.hp, hp_start - 6 - 18)
 	assert_eq(enemy.status_stacks(&"mark"), 0, "cash in consumes the mark")
 
 
@@ -93,7 +93,7 @@ func test_cash_in_without_mark_falls_back_to_the_plain_damage() -> void:
 	var enemy := sim.enemies[0]
 	var hp_start := enemy.hp
 	_fire(sim, 0, [&"club", &"spade"])
-	assert_eq(enemy.hp, hp_start - 9)
+	assert_eq(enemy.hp, hp_start - 14)
 
 
 func test_summon_skips_to_next_move_when_field_is_full() -> void:
@@ -295,7 +295,7 @@ func test_jade_knucklers_boost_spade_club_abilities() -> void:
 	var enemy := sim.enemies[0]
 	var hp_start := enemy.hp
 	_fire(sim, 0, [&"heart", &"spade"])
-	assert_eq(enemy.hp, hp_start - 11, "9 * 1.2 = 10.8, half-up 11")
+	assert_eq(enemy.hp, hp_start - 17, "14 * 1.2 = 16.8, half-up 17")
 
 
 func test_block_per_chip_relic() -> void:
@@ -316,12 +316,12 @@ func test_flush_hits_all_enemies() -> void:
 
 
 func test_bust_is_cash_in_only() -> void:
-	# Sheet 1.26: "Cash In: Deal 28 damage." — no base damage of its own.
+	# Sheet 1.26: "Cash In: Deal 31 damage." — no base damage of its own.
 	var sim := _sim(["bouncer"], ["bust"])
 	sim.begin_round()
 	var enemy := sim.enemies[0]
 	var hp_start := enemy.hp
 	enemy.apply_status(&"mark", 1)
 	_fire(sim, 0, [&"spade", &"club"])
-	assert_eq(enemy.hp, hp_start - 28)
+	assert_eq(enemy.hp, hp_start - 31)
 	assert_eq(enemy.status_stacks(&"mark"), 0, "cash in consumes the mark")

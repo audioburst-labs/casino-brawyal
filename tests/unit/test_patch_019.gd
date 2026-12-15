@@ -40,7 +40,7 @@ func test_cash_in_replaces_the_base_damage() -> void:
 	assert_true(_fire(sim, 0, [&"spade"]))          # 6 damage + Mark
 	assert_eq(enemy.hp, hp_start - 6)
 	assert_true(_fire(sim, 1, [&"club", &"spade"]))
-	assert_eq(enemy.hp, hp_start - 6 - 15, "15 instead of 9, not 9 plus 15")
+	assert_eq(enemy.hp, hp_start - 6 - 18, "18 instead of 14, not 14 plus 18")
 	assert_eq(enemy.status_stacks(&"mark"), 0, "cash in consumes the mark")
 
 
@@ -50,7 +50,7 @@ func test_cash_in_falls_back_to_the_base_damage_unmarked() -> void:
 	var enemy := sim.enemies[0]
 	var hp_start := enemy.hp
 	_fire(sim, 0, [&"club", &"spade"])
-	assert_eq(enemy.hp, hp_start - 9, "no mark -> the plain 9")
+	assert_eq(enemy.hp, hp_start - 14, "no mark -> the plain 14")
 
 
 func test_bust_does_nothing_without_a_mark() -> void:
@@ -71,7 +71,7 @@ func test_bust_pays_its_cash_in_on_a_marked_enemy() -> void:
 	enemy.apply_status(&"mark", 1)
 	var hp_start := enemy.hp
 	assert_true(_fire(sim, 0, [&"spade", &"club"]))
-	assert_eq(enemy.hp, hp_start - 28)
+	assert_eq(enemy.hp, hp_start - 31)
 	assert_eq(enemy.status_stacks(&"mark"), 0)
 
 

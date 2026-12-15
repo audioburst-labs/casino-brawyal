@@ -123,20 +123,20 @@
           "suit": "spade"
         }
       ],
-      "description": "Deal 9 damage. Cash In: Deal 15 instead.",
+      "description": "Deal 14 damage. Cash In: Deal 18 instead.",
       "effects": [
         {
           "op": "cash_in",
           "effects": [
             {
               "op": "damage",
-              "amount": 15
+              "amount": 18
             }
           ],
           "else_effects": [
             {
               "op": "damage",
-              "amount": 9
+              "amount": 14
             }
           ]
         }
@@ -146,40 +146,40 @@
       ],
       "tiers": [
         {
-          "description": "Deal 13 damage. Cash In: Deal 20 instead.",
+          "description": "Deal 16 damage. Cash In: Deal 21 instead.",
           "effects": [
             {
               "op": "cash_in",
               "effects": [
                 {
                   "op": "damage",
-                  "amount": 20
+                  "amount": 21
                 }
               ],
               "else_effects": [
                 {
                   "op": "damage",
-                  "amount": 13
+                  "amount": 16
                 }
               ]
             }
           ]
         },
         {
-          "description": "Deal 15 damage. Cash In: Deal 26 instead.",
+          "description": "Deal 18 damage. Cash In: Deal 24 instead.",
           "effects": [
             {
               "op": "cash_in",
               "effects": [
                 {
                   "op": "damage",
-                  "amount": 26
+                  "amount": 24
                 }
               ],
               "else_effects": [
                 {
                   "op": "damage",
-                  "amount": 15
+                  "amount": 18
                 }
               ]
             }
@@ -444,14 +444,14 @@
           "suit": "club"
         }
       ],
-      "description": "Cash In: Deal 28 damage.",
+      "description": "Cash In: Deal 31 damage.",
       "effects": [
         {
           "op": "cash_in",
           "effects": [
             {
               "op": "damage",
-              "amount": 28
+              "amount": 31
             }
           ]
         }
@@ -461,20 +461,6 @@
       ],
       "tiers": [
         {
-          "description": "Cash In: Deal 31 damage.",
-          "effects": [
-            {
-              "op": "cash_in",
-              "effects": [
-                {
-                  "op": "damage",
-                  "amount": 31
-                }
-              ]
-            }
-          ]
-        },
-        {
           "description": "Cash In: Deal 34 damage.",
           "effects": [
             {
@@ -483,6 +469,20 @@
                 {
                   "op": "damage",
                   "amount": 34
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "description": "Cash In: Deal 37 damage.",
+          "effects": [
+            {
+              "op": "cash_in",
+              "effects": [
+                {
+                  "op": "damage",
+                  "amount": 37
                 }
               ]
             }
