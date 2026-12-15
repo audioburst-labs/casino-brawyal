@@ -596,11 +596,11 @@ func _build_layout() -> void:
 		and ResourceLoader.exists("res://assets/backgrounds/bg_office.png")) \
 		or OS.get_environment("CB_DEBUG_OFFICE") == "1"
 	_backdrop = LivingBackdrop.office_floor() if in_office else LivingBackdrop.casino_floor()
-	# Grounding mock (not live yet): CB_DEBUG_GROUND=1 puts the office carpet
-	# under the fighters' feet and adds contact shadows.
-	if in_office and OS.get_environment("CB_DEBUG_GROUND") == "1":
+	# Act II grounding: the office carpet goes
+	# under the fighters feet, with contact shadows.
+	UnitView.contact_shadows = in_office
+	if in_office:
 		_backdrop.fit_floor(1.0, 0.47, 0.62)
-		UnitView.contact_shadows = true
 	_background = _backdrop.painting
 	# Held back so the fighters and the cards read against it (patch 0.20).
 	# Combat had no dim at all, unlike every ScreenBase screen.
